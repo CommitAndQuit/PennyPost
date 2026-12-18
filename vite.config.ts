@@ -29,7 +29,7 @@ export default defineConfig(() => {
           short_name: 'PennyPost',
           description:
             'Privacy-first PWA expense tracker with one-time Gmail forwarding setup and zero ongoing inbox access.',
-          theme_color: '#1A2332',
+          theme_color: '#EEF4DF',
           background_color: '#EEF4DF',
           display: 'standalone',
           start_url: base,

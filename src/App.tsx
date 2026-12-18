@@ -35,7 +35,7 @@ import {
   isDailySyncDue,
   msUntilNextDailySyncCheck,
 } from './lib/syncSchedule';
-import { getRecentMonthKeys } from './lib/txnTheme';
+import { getMethodVisual, getRecentMonthKeys } from './lib/txnTheme';
 import type {
   DashboardSummary,
   ExpenseCategory,
@@ -143,11 +143,19 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) {
-      metaTheme.setAttribute('content', darkMode ? '#1B241C' : '#EEF4DF');
-    }
   }, [darkMode]);
+
+  useEffect(() => {
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (!metaTheme) return;
+    const color =
+      currentScreen.type === 'method'
+        ? getMethodVisual(currentScreen.instrument.paymentMode).bg
+        : darkMode
+          ? '#1B241C'
+          : '#EEF4DF';
+    metaTheme.setAttribute('content', color);
+  }, [darkMode, currentScreen]);
 
   const isLedgerView =
     currentScreen.type === 'settings' && currentScreen.section === 'ledger';
