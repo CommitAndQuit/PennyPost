@@ -1,0 +1,377 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function parentUserExistsAndOwned(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    function isValidForwardingStatus(status) {
+      return status in [
+        'NOT_STARTED',
+        'PENDING_VERIFICATION',
+        'VERIFICATION_LINK_READY',
+        'VERIFIED',
+        'FILTER_ACTIVE',
+        'WORKSPACE_BLOCKED'
+      ];
+    }
+
+    function isValidTransactionType(txType) {
+      return txType in ['DEBIT', 'CREDIT'];
+    }
+
+    function isValidExpenseCategory(cat) {
+      return cat in [
+        'Food & Dining',
+        'Groceries',
+        'Transport & Fuel',
+        'Shopping',
+        'Bills & Utilities',
+        'Entertainment',
+        'Travel',
+        'Health & Wellness',
+        'Transfers',
+        'Credit Card Payment',
+        'Salary & Income',
+        'Other'
+      ];
+    }
+
+    function isValidPaymentMode(mode) {
+      return mode in ['UPI', 'Credit Card', 'Debit Card', 'NetBanking', 'Other'];
+    }
+
+    function isValidSyncOutcome(outcome) {
+      return outcome in [
+        'verification_captured',
+        'transaction_saved',
+        'duplicate_ignored',
+        'non_transaction_ignored',
+        'user_not_found',
+        'parse_error'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'email',
+          'forwarding_status',
+          'auto_daily_sync',
+          'created_at_iso',
+          'updated_at_iso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'email',
+          'display_name',
+          'forwarding_status',
+          'last_synced_at',
+          'last_daily_sync_date',
+          'auto_daily_sync',
+          'monthly_budget_limit',
+          'budget_alert_threshold_pct',
+          'created_at_iso',
+          'updated_at_iso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 254
+        && (!('display_name' in data) || (data.display_name is string && data.display_name.size() <= 120))
+        && data.forwarding_status is string
+        && data.forwarding_status.size() <= 32
+        && isValidForwardingStatus(data.forwarding_status)
+        && (!('last_synced_at' in data) || (data.last_synced_at is string && data.last_synced_at.size() <= 64))
+        && (!('last_daily_sync_date' in data) || (data.last_daily_sync_date is string && data.last_daily_sync_date.size() <= 16 && data.last_daily_sync_date.matches('^(|\\d{4}-\\d{2}-\\d{2})$')))
+        && data.auto_daily_sync is bool
+        && (!('monthly_budget_limit' in data) || (data.monthly_budget_limit is number && data.monthly_budget_limit >= 0 && data.monthly_budget_limit <= 100000000))
+        && (!('budget_alert_threshold_pct' in data) || (data.budget_alert_threshold_pct is number && data.budget_alert_threshold_pct >= 50 && data.budget_alert_threshold_pct <= 100))
+        && data.created_at_iso is string
+        && data.created_at_iso.size() <= 64
+        && data.updated_at_iso is string
+        && data.updated_at_iso.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'id',
+          'user_id',
+          'amount',
+          'currency',
+          'transaction_type',
+          'merchant',
+          'category',
+          'payment_mode',
+          'bank_name',
+          'transaction_date',
+          'parser_source',
+          'created_at_iso',
+          'updated_at_iso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'user_id',
+          'message_id',
+          'amount',
+          'currency',
+          'transaction_type',
+          'merchant',
+          'category',
+          'payment_mode',
+          'bank_name',
+          'transaction_date',
+          'raw_email_snippet',
+          'parser_source',
+          'notes',
+          'exclude_from_totals',
+          'created_at_iso',
+          'updated_at_iso',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == txId
+        && isValidId(data.user_id)
+        && data.user_id == userId
+        && data.user_id == request.auth.uid
+        && (!('message_id' in data) || (data.message_id is string && data.message_id.size() <= 256))
+        && data.amount is number
+        && data.amount > 0
+        && data.amount <= 100000000
+        && data.currency is string
+        && data.currency.size() >= 3
+        && data.currency.size() <= 8
+        && data.currency.matches('^[A-Z]{3,8}$')
+        && data.transaction_type is string
+        && data.transaction_type.size() <= 10
+        && isValidTransactionType(data.transaction_type)
+        && data.merchant is string
+        && data.merchant.size() >= 1
+        && data.merchant.size() <= 120
+        && data.category is string
+        && data.category.size() <= 40
+        && isValidExpenseCategory(data.category)
+        && data.payment_mode is string
+        && data.payment_mode.size() <= 24
+        && isValidPaymentMode(data.payment_mode)
+        && data.bank_name is string
+        && data.bank_name.size() >= 1
+        && data.bank_name.size() <= 80
+        && data.transaction_date is string
+        && data.transaction_date.size() >= 10
+        && data.transaction_date.size() <= 64
+        && (!('raw_email_snippet' in data) || (data.raw_email_snippet is string && data.raw_email_snippet.size() <= 500))
+        && data.parser_source is string
+        && data.parser_source.size() >= 1
+        && data.parser_source.size() <= 64
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && (!('exclude_from_totals' in data) || data.exclude_from_totals is bool)
+        && data.created_at_iso is string
+        && data.created_at_iso.size() <= 64
+        && data.updated_at_iso is string
+        && data.updated_at_iso.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSyncLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'id',
+          'user_id',
+          'recipient',
+          'sender',
+          'subject',
+          'outcome',
+          'created_at_iso',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'user_id',
+          'recipient',
+          'sender',
+          'subject',
+          'message_id',
+          'outcome',
+          'parser_source',
+          'detail',
+          'created_at_iso',
+          'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == logId
+        && isValidId(data.user_id)
+        && data.user_id == userId
+        && data.user_id == request.auth.uid
+        && data.recipient is string
+        && data.recipient.size() <= 254
+        && data.sender is string
+        && data.sender.size() <= 254
+        && data.subject is string
+        && data.subject.size() <= 300
+        && (!('message_id' in data) || (data.message_id is string && data.message_id.size() <= 256))
+        && data.outcome is string
+        && data.outcome.size() <= 40
+        && isValidSyncOutcome(data.outcome)
+        && (!('parser_source' in data) || (data.parser_source is string && data.parser_source.size() <= 64))
+        && (!('detail' in data) || (data.detail is string && data.detail.size() <= 500))
+        && data.created_at_iso is string
+        && data.created_at_iso.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().created_at_iso == existing().created_at_iso
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'email',
+            'display_name',
+            'forwarding_status',
+            'last_synced_at',
+            'last_daily_sync_date',
+            'auto_daily_sync',
+            'monthly_budget_limit',
+            'budget_alert_threshold_pct',
+            'updated_at_iso',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /transactions/{transactionId} {
+        allow get: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && (resource == null || existing().user_id == request.auth.uid);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().user_id == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId, transactionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndOwned(userId);
+
+        allow update: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && isValidTransaction(incoming(), userId, transactionId)
+          && incoming().id == existing().id
+          && incoming().user_id == existing().user_id
+          && incoming().created_at_iso == existing().created_at_iso
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExistsAndOwned(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'amount',
+              'transaction_type',
+              'merchant',
+              'category',
+              'payment_mode',
+              'bank_name',
+              'transaction_date',
+              'notes',
+              'exclude_from_totals',
+              'parser_source',
+              'updated_at_iso',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId)
+          && isValidId(transactionId)
+          && isOwner(userId)
+          && existing().user_id == request.auth.uid
+          && parentUserExistsAndOwned(userId);
+      }
+
+      match /syncLogs/{logId} {
+        allow get: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && (resource == null || existing().user_id == request.auth.uid);
+
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && existing().user_id == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && isValidSyncLog(incoming(), userId, logId)
+          && incoming().createdAt == request.time
+          && parentUserExistsAndOwned(userId);
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId)
+          && isValidId(logId)
+          && isOwner(userId)
+          && existing().user_id == request.auth.uid
+          && parentUserExistsAndOwned(userId);
+      }
+    }
+  }
+}

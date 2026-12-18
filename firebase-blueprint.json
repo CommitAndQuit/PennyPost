@@ -1,0 +1,337 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated PennyPost user profile and email sync state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Connected expense mailbox email address."
+        },
+        "display_name": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional user display name."
+        },
+        "forwarding_status": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "NOT_STARTED",
+            "PENDING_VERIFICATION",
+            "VERIFICATION_LINK_READY",
+            "VERIFIED",
+            "FILTER_ACTIVE",
+            "WORKSPACE_BLOCKED"
+          ],
+          "description": "Gmail sync status."
+        },
+        "last_synced_at": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp of the latest completed email sync."
+        },
+        "last_daily_sync_date": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^(|\\d{4}-\\d{2}-\\d{2})$",
+          "description": "Local YYYY-MM-DD calendar date of the latest email sync."
+        },
+        "auto_daily_sync": {
+          "type": "boolean",
+          "description": "Whether automatic daily email sync is enabled."
+        },
+        "monthly_budget_limit": {
+          "type": "number",
+          "description": "Optional monthly spending budget limit in primary currency (0 means unset)."
+        },
+        "budget_alert_threshold_pct": {
+          "type": "number",
+          "description": "Percentage threshold (50-100) at which approaching-budget alerts are triggered."
+        },
+        "created_at_iso": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp of local profile creation."
+        },
+        "updated_at_iso": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 timestamp of last update."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp at document creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp at last update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "forwarding_status",
+        "auto_daily_sync",
+        "created_at_iso",
+        "updated_at_iso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Parsed or manually recorded financial transaction owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Transaction document identifier."
+        },
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "message_id": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Source Gmail message identifier or empty string for manual entries."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive transaction amount."
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 8,
+          "pattern": "^[A-Z]{3,8}$",
+          "description": "ISO currency code."
+        },
+        "transaction_type": {
+          "type": "string",
+          "maxLength": 10,
+          "enum": ["DEBIT", "CREDIT"],
+          "description": "Debit or credit direction."
+        },
+        "merchant": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Merchant or counterparty name."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "Food & Dining",
+            "Groceries",
+            "Transport & Fuel",
+            "Shopping",
+            "Bills & Utilities",
+            "Entertainment",
+            "Travel",
+            "Health & Wellness",
+            "Transfers",
+            "Credit Card Payment",
+            "Salary & Income",
+            "Other"
+          ],
+          "description": "Expense category."
+        },
+        "payment_mode": {
+          "type": "string",
+          "maxLength": 24,
+          "enum": ["UPI", "Credit Card", "Debit Card", "NetBanking", "Other"],
+          "description": "Payment channel."
+        },
+        "bank_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Issuing bank or provider name."
+        },
+        "transaction_date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 64,
+          "description": "ISO-8601 transaction date."
+        },
+        "raw_email_snippet": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Truncated snippet of the parsed alert email."
+        },
+        "parser_source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Parser source tag."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional user notes."
+        },
+        "exclude_from_totals": {
+          "type": "boolean",
+          "description": "Whether this entry (such as a credit card bill payment) is excluded from monthly expense/credit aggregates."
+        },
+        "created_at_iso": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 creation timestamp."
+        },
+        "updated_at_iso": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 update timestamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp at creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp at update."
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "amount",
+        "currency",
+        "transaction_type",
+        "merchant",
+        "category",
+        "payment_mode",
+        "bank_name",
+        "transaction_date",
+        "parser_source",
+        "created_at_iso",
+        "updated_at_iso",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncLogEntry": {
+      "title": "SyncLogEntry",
+      "description": "Per-message email scan/parse outcome log for cross-session deduplication.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Sync log document identifier."
+        },
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "recipient": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Recipient mailbox."
+        },
+        "sender": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Email sender."
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Email subject line."
+        },
+        "message_id": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Gmail or RFC Message-ID."
+        },
+        "outcome": {
+          "type": "string",
+          "maxLength": 40,
+          "enum": [
+            "verification_captured",
+            "transaction_saved",
+            "duplicate_ignored",
+            "non_transaction_ignored",
+            "user_not_found",
+            "parse_error"
+          ],
+          "description": "Sync classification outcome."
+        },
+        "parser_source": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Parser tag and version."
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Human-readable outcome detail."
+        },
+        "created_at_iso": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO-8601 creation timestamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp at creation."
+        }
+      },
+      "required": [
+        "id",
+        "user_id",
+        "recipient",
+        "sender",
+        "subject",
+        "outcome",
+        "created_at_iso",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and daily email sync metadata owned strictly by userId."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Parsed and manual financial transactions belonging strictly to userId."
+    },
+    "/users/{userId}/syncLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SyncLogEntry" },
+      "description": "Email parsing and sync audit logs belonging strictly to userId."
+    }
+  }
+}
