@@ -151,17 +151,17 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Connection & Sync Hero Card */}
-      <section className="rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:border-white/10 dark:bg-[#1B1E1C]">
+      <section className="rounded-[24px] border border-[#D8D8CE] bg-[#F5F5EE]/70 p-4 sm:p-6 dark:border-[#2A2F3A] dark:bg-[#14171F]/70">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-1.5 min-w-0">
-            <div className="label-tag text-[#23533E] dark:text-[#6EB894]">
+            <div className="label-tag text-[#1A2332] dark:text-[#2EC4B6]">
               Mailbox &amp; Sync Configuration
             </div>
-            <h2 className="font-display text-2xl font-semibold tracking-tight text-[#191B1A] dark:text-[#F2EFE9]">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#1A1A2E] dark:text-[#F5F5EE]">
               Dedicated Expense Inbox &amp; Cloud Sync
             </h2>
-            <p className="max-w-2xl text-base leading-relaxed text-[#191B1A]/70 dark:text-[#F2EFE9]/70">
-              Forward your bank, UPI, and card alerts to a dedicated Gmail account. PennyPost parses new messages on your device, saves them to your private Firestore database and local cache so page reloads load instantly without re-scanning your inbox, and prompts or checks daily for new emails.
+            <p className="max-w-2xl text-sm leading-relaxed text-[#888888] dark:text-[#A8A8A0]">
+              Forward your bank, UPI, and card alerts to a dedicated Gmail account. PennyPost parses new messages on your device, saves them to your private Firestore database and local cache so page reloads load instantly without re-scanning your inbox, and checks daily for new emails.
             </p>
           </div>
 
@@ -172,7 +172,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                   type="button"
                   onClick={handleConnectGmail}
                   disabled={busy !== null}
-                  className="min-h-[44px] sm:min-h-[40px] rounded-[4px] border border-[#191B1A]/20 bg-white px-3.5 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#FAF8F5] dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors whitespace-nowrap"
+                  className="min-h-[42px] rounded-full border border-[#D8D8CE] bg-white px-4 text-xs font-bold text-[#1A1A2E] hover:bg-[#F5F5EE] dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE] dark:hover:bg-[#2A2F3A] transition-colors whitespace-nowrap"
                 >
                   Switch Gmail Account
                 </button>
@@ -180,7 +180,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                   type="button"
                   onClick={handleRevokeAccess}
                   disabled={busy !== null}
-                  className="inline-flex min-h-[44px] sm:min-h-[40px] items-center justify-center gap-1.5 rounded-[4px] border border-red-300 bg-red-50 px-3.5 font-mono-tabular text-xs font-bold text-red-800 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300 transition-colors whitespace-nowrap"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 text-xs font-bold text-red-700 hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300 transition-colors whitespace-nowrap"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                   <span>{busy === 'revoke' ? 'Revoking...' : 'Disconnect Token'}</span>
@@ -224,30 +224,30 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
         </div>
 
         {/* Account Status Strip */}
-        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#191B1A]/10 pt-5 sm:grid-cols-3 dark:border-white/10">
+        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#D8D8CE] pt-5 sm:grid-cols-3 dark:border-[#2A2F3A]">
           <div className="min-w-0">
-            <div className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+            <div className="label-tag text-[#888888] dark:text-[#A8A8A0]">
               Connected Mailbox
             </div>
-            <div className="mt-1 truncate font-mono-tabular text-xs font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+            <div className="mt-1 truncate text-xs font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
               {isSandboxMode ? 'Sandbox (Sign in with Google)' : user.email}
             </div>
           </div>
           <div>
-            <div className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+            <div className="label-tag text-[#888888] dark:text-[#A8A8A0]">
               Permission Level
             </div>
-            <div className="mt-1 font-display text-base font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+            <div className="mt-1 text-sm font-semibold text-[#1A1A2E] dark:text-[#F5F5EE]">
               {isGmailConnected
                 ? 'Read-Only Active (In Memory)'
                 : 'Not Connected (No Token Held)'}
             </div>
           </div>
           <div>
-            <div className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+            <div className="label-tag text-[#888888] dark:text-[#A8A8A0]">
               Last Synced
             </div>
-            <div className="mt-1 font-mono-tabular text-xs font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+            <div className="mt-1 font-tabular text-xs font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
               {user.last_synced_at
                 ? new Date(user.last_synced_at).toLocaleString('en-IN')
                 : 'Never synced'}
@@ -260,7 +260,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-[4px] border border-red-300 bg-red-50/90 p-4 font-mono-tabular text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+          className="flex items-start gap-3 rounded-[16px] border border-red-300 bg-red-50/90 p-4 text-xs font-medium text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
           <span>{errorMsg}</span>
@@ -271,24 +271,24 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
       {lastSync && (
         <div
           role="status"
-          className="rounded-[4px] border border-[#23533E]/25 bg-[#E8F0EA] p-5 text-[#191B1A] dark:border-[#529A77]/35 dark:bg-[#23533E]/25 dark:text-[#F2EFE9]"
+          className="rounded-[20px] border border-[#2EC4B6]/40 bg-[#D4EEE6]/60 p-5 text-[#1A1A2E] dark:border-[#2EC4B6]/35 dark:bg-[#224D45]/50 dark:text-[#F5F5EE]"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 font-display text-lg font-bold text-[#23533E] dark:text-[#8CD2AF]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <div className="flex items-center gap-2 text-base font-bold">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1A2332] dark:text-[#2EC4B6]" />
               <span>Sync Complete · {lastSync.gmailAddress}</span>
             </div>
             {lastSync.addedCount > 0 && (
               <button
                 type="button"
                 onClick={onOpenTransactions}
-                className="min-h-[34px] rounded-[3px] bg-[#23533E] px-3 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] transition-colors"
+                className="min-h-[34px] rounded-full bg-[#1A2332] px-4 text-xs font-bold text-[#F5F5EE] hover:opacity-90 dark:bg-[#2EC4B6] dark:text-[#1A2332] transition-opacity"
               >
                 View Transactions
               </button>
             )}
           </div>
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono-tabular text-xs text-[#23533E] dark:text-[#A5DEC2]">
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-tabular text-xs">
             <span>
               Added: <strong>{lastSync.addedCount}</strong>
             </span>
@@ -308,12 +308,12 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
             </span>
           </div>
           {lastSync.addedCount === 0 && lastSync.scannedCount === 0 && lastSync.duplicateCount === 0 && (
-            <p className="mt-2 text-sm text-[#23533E]/85 dark:text-[#A5DEC2]/85">
+            <p className="mt-2 text-xs opacity-85">
               No emails matched the current search window. Try increasing the Date Lookback Window (e.g., Last 90 days or All time) or switching Inbox Scan Mode.
             </p>
           )}
           {lastSync.addedCount === 0 && lastSync.duplicateCount > 0 && (
-            <p className="mt-2 text-sm text-[#23533E]/85 dark:text-[#A5DEC2]/85">
+            <p className="mt-2 text-xs opacity-85">
               Previously scanned emails were skipped. Check &ldquo;Re-scan previously skipped emails&rdquo; below to re-parse them with the latest parser.
             </p>
           )}
@@ -323,12 +323,12 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
       {/* 2-Column Controls + Dedicated Gmail Setup Guide */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Sync Controls */}
-        <section className="min-w-0 rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] xl:col-span-7 dark:border-white/10 dark:bg-[#1B1E1C]">
-          <div className="border-b border-[#191B1A]/10 pb-3 dark:border-white/10">
-            <h3 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+        <section className="min-w-0 rounded-[20px] border border-[#D8D8CE] bg-white p-4 sm:p-6 xl:col-span-7 dark:border-[#2A2F3A] dark:bg-[#1E2430]">
+          <div className="border-b border-[#D8D8CE] pb-3 dark:border-[#2A2F3A]">
+            <h3 className="text-xl font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
               Sync Settings
             </h3>
-            <p className="mt-0.5 text-sm text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
+            <p className="mt-0.5 text-xs text-[#888888] dark:text-[#A8A8A0]">
               Choose how far back to pull messages and whether to scan every email in your dedicated mailbox or filter by financial keywords.
             </p>
           </div>
@@ -336,17 +336,17 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
           <div className="mt-5 space-y-5">
             {/* Scope Mode Segmented Control */}
             <div>
-              <div className="label-tag text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+              <div className="label-tag text-[#888888] dark:text-[#A8A8A0]">
                 Inbox Scan Mode
               </div>
-              <div className="mt-2 grid grid-cols-1 gap-1.5 rounded-[4px] border border-[#191B1A]/12 bg-[#FAF8F5] p-1 sm:grid-cols-2 dark:border-white/10 dark:bg-[#161918]">
+              <div className="mt-2 grid grid-cols-1 gap-1.5 rounded-[16px] border border-[#D8D8CE] bg-[#F5F5EE] p-1 sm:grid-cols-2 dark:border-[#2A2F3A] dark:bg-[#14171F]">
                 <button
                   type="button"
                   onClick={() => setMode('financial_keywords')}
-                  className={`min-h-[38px] rounded-[3px] px-3 font-mono-tabular text-[11px] font-bold transition-colors ${
+                  className={`min-h-[38px] rounded-[12px] px-3 text-[11px] font-bold transition-colors ${
                     mode === 'financial_keywords'
-                      ? 'bg-[#23533E] text-white dark:bg-[#2E6B50]'
-                      : 'text-[#191B1A]/65 hover:text-[#191B1A] dark:text-[#F2EFE9]/65 dark:hover:text-[#F2EFE9]'
+                      ? 'bg-[#1A2332] text-[#F5F5EE] dark:bg-[#2EC4B6] dark:text-[#1A2332]'
+                      : 'text-[#888888] hover:text-[#1A1A2E] dark:text-[#A8A8A0] dark:hover:text-[#F5F5EE]'
                   }`}
                 >
                   Financial Keywords (Recommended)
@@ -354,10 +354,10 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setMode('all_inbox')}
-                  className={`min-h-[38px] rounded-[3px] px-3 font-mono-tabular text-[11px] font-bold transition-colors ${
+                  className={`min-h-[38px] rounded-[12px] px-3 text-[11px] font-bold transition-colors ${
                     mode === 'all_inbox'
-                      ? 'bg-[#23533E] text-white dark:bg-[#2E6B50]'
-                      : 'text-[#191B1A]/65 hover:text-[#191B1A] dark:text-[#F2EFE9]/65 dark:hover:text-[#F2EFE9]'
+                      ? 'bg-[#1A2332] text-[#F5F5EE] dark:bg-[#2EC4B6] dark:text-[#1A2332]'
+                      : 'text-[#888888] hover:text-[#1A1A2E] dark:text-[#A8A8A0] dark:hover:text-[#F5F5EE]'
                   }`}
                 >
                   All Inbox Emails (Dedicated Vault)
@@ -367,7 +367,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+                <label className="label-tag block text-[#888888] dark:text-[#A8A8A0]">
                   Date Lookback Window
                 </label>
                 <select
@@ -375,7 +375,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                   onChange={(e) =>
                     setLookback(e.target.value as '7d' | '30d' | '90d' | '180d' | 'all')
                   }
-                  className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+                  className="mt-1.5 w-full min-h-[40px] rounded-[12px] border border-[#D8D8CE] bg-[#F5F5EE] px-3 text-xs font-semibold text-[#1A1A2E] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#14171F] dark:text-[#F5F5EE]"
                 >
                   {LOOKBACK_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -386,13 +386,13 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
               </div>
 
               <div>
-                <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+                <label className="label-tag block text-[#888888] dark:text-[#A8A8A0]">
                   Max Emails Per Sync
                 </label>
                 <select
                   value={maxMessages}
                   onChange={(e) => setMaxMessages(Number(e.target.value))}
-                  className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+                  className="mt-1.5 w-full min-h-[40px] rounded-[12px] border border-[#D8D8CE] bg-[#F5F5EE] px-3 text-xs font-semibold text-[#1A1A2E] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#14171F] dark:text-[#F5F5EE]"
                 >
                   <option value={20}>20 messages</option>
                   <option value={50}>50 messages</option>
@@ -403,7 +403,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
             </div>
 
             <div>
-              <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+              <label className="label-tag block text-[#888888] dark:text-[#A8A8A0]">
                 Optional Custom Gmail Search Filter
               </label>
               <input
@@ -411,12 +411,12 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                 value={customQuery}
                 onChange={(e) => setCustomQuery(e.target.value)}
                 placeholder='e.g., from:hdfcbank.net OR subject:"UPI"'
-                className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] placeholder:text-[#191B1A]/40 focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+                className="mt-1.5 w-full min-h-[40px] rounded-[12px] border border-[#D8D8CE] bg-[#F5F5EE] px-3 text-xs text-[#1A1A2E] placeholder:text-[#888888] focus:border-[#1A2332] focus:bg-white focus:outline-none dark:border-[#2A2F3A] dark:bg-[#14171F] dark:text-[#F5F5EE]"
               />
             </div>
 
             <div className="space-y-2.5">
-              <label className="flex items-center gap-2.5 text-sm text-[#191B1A]/80 dark:text-[#F2EFE9]/80 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-[#1A1A2E]/85 dark:text-[#F5F5EE]/85 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={user.auto_daily_sync !== false}
@@ -431,17 +431,17 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                       );
                     }
                   }}
-                  className="h-4 w-4 rounded-[2px] border-[#191B1A]/30 accent-[#23533E]"
+                  className="h-4 w-4 rounded accent-[#1A2332] dark:accent-[#2EC4B6]"
                 />
                 <span>Update local &amp; Firestore database from emails every day</span>
               </label>
 
-              <label className="flex items-center gap-2.5 text-sm text-[#191B1A]/80 dark:text-[#F2EFE9]/80 cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-[#1A1A2E]/85 dark:text-[#F5F5EE]/85 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rescanIgnored}
                   onChange={(e) => setRescanIgnored(e.target.checked)}
-                  className="h-4 w-4 rounded-[2px] border-[#191B1A]/30 accent-[#23533E]"
+                  className="h-4 w-4 rounded accent-[#1A2332] dark:accent-[#2EC4B6]"
                 />
                 <span>Re-scan previously skipped emails (already saved transactions remain deduplicated)</span>
               </label>
@@ -452,7 +452,7 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                 type="button"
                 onClick={handleSyncNow}
                 disabled={busy !== null}
-                className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-[4px] bg-[#23533E] px-5 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] disabled:opacity-60 dark:bg-[#2E6B50] transition-colors"
+                className="inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#1A2332] px-5 text-xs font-bold text-[#F5F5EE] hover:opacity-90 disabled:opacity-60 dark:bg-[#2EC4B6] dark:text-[#1A2332] transition-opacity"
               >
                 <RefreshCw className={`h-4 w-4 ${busy === 'sync' ? 'animate-spin' : ''}`} />
                 <span>
@@ -470,53 +470,53 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
         </section>
 
         {/* How to forward from Primary Gmail -> Dedicated Expense Gmail */}
-        <section className="min-w-0 flex flex-col justify-between rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] xl:col-span-5 dark:border-white/10 dark:bg-[#1B1E1C]">
+        <section className="min-w-0 flex flex-col justify-between rounded-[20px] border border-[#D8D8CE] bg-white p-4 sm:p-6 xl:col-span-5 dark:border-[#2A2F3A] dark:bg-[#1E2430]">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-display text-xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
-              <ShieldCheck className="h-4 w-4 text-[#23533E] dark:text-[#6EB894]" />
+            <div className="flex items-center gap-2 text-lg font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
+              <ShieldCheck className="h-5 w-5 text-[#1A2332] dark:text-[#2EC4B6]" />
               <span>Recommended Dedicated-Inbox Setup</span>
             </div>
-            <p className="mt-1.5 text-sm leading-relaxed text-[#191B1A]/70 dark:text-[#F2EFE9]/70">
+            <p className="mt-1.5 text-xs leading-relaxed text-[#888888] dark:text-[#A8A8A0]">
               Keep your main inbox completely private while getting automatic expense tracking for free (no domain needed):
             </p>
 
-            <ol className="mt-4 space-y-3 text-sm leading-relaxed text-[#191B1A]/80 dark:text-[#F2EFE9]/80">
+            <ol className="mt-4 space-y-3 text-xs leading-relaxed text-[#1A1A2E]/85 dark:text-[#F5F5EE]/85">
               <li>
-                <strong className="text-[#191B1A] dark:text-[#F2EFE9]">1. Create a secondary Gmail</strong>{' '}
+                <strong className="text-[#1A1A2E] dark:text-[#F5F5EE]">1. Create a secondary Gmail</strong>{' '}
                 exclusively for bank &amp; UPI alerts (e.g.,{' '}
-                <span className="font-mono-tabular text-xs break-all">yourname.expenses@gmail.com</span>).
+                <span className="font-semibold break-all">yourname.expenses@gmail.com</span>).
               </li>
               <li>
-                <strong className="text-[#191B1A] dark:text-[#F2EFE9]">2. Add a forwarding filter on your main Gmail</strong>{' '}
+                <strong className="text-[#1A1A2E] dark:text-[#F5F5EE]">2. Add a forwarding filter on your main Gmail</strong>{' '}
                 (Settings → Forwarding and POP/IMAP → Add forwarding address → Create Filter) using the query below.
               </li>
               <li>
-                <strong className="text-[#191B1A] dark:text-[#F2EFE9]">3. Sign in here with that secondary Gmail</strong>{' '}
+                <strong className="text-[#1A1A2E] dark:text-[#F5F5EE]">3. Sign in here with that secondary Gmail</strong>{' '}
                 and click <em>Sync Gmail Inbox Now</em> anytime to pull all new transactions.
               </li>
             </ol>
 
-            <div className="mt-4 rounded-[4px] border border-[#191B1A]/12 bg-[#FAF8F5] p-3 dark:border-white/10 dark:bg-[#161918]">
+            <div className="mt-4 rounded-[14px] border border-[#D8D8CE] bg-[#F5F5EE] p-3 dark:border-[#2A2F3A] dark:bg-[#14171F]">
               <div className="flex items-center justify-between gap-2">
-                <span className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                <span className="label-tag text-[#888888] dark:text-[#A8A8A0]">
                   Suggested Main-Gmail Filter Query
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyFilter}
-                  className="inline-flex min-h-[32px] items-center gap-1 font-mono-tabular text-[11px] font-bold text-[#23533E] hover:underline dark:text-[#6EB894]"
+                  className="inline-flex min-h-[30px] items-center gap-1 text-[11px] font-bold text-[#1A2332] hover:underline dark:text-[#2EC4B6]"
                 >
                   {copiedFilter ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                   <span>{copiedFilter ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
-              <div className="mt-1.5 font-mono-tabular text-[11px] leading-relaxed text-[#191B1A]/75 break-words sm:break-normal dark:text-[#F2EFE9]/75">
+              <div className="mt-1.5 text-[11px] leading-relaxed text-[#1A1A2E]/80 break-words sm:break-normal dark:text-[#F5F5EE]/80">
                 {filterQuery}
               </div>
             </div>
           </div>
 
-          <div className="mt-5 flex items-center gap-2 border-t border-[#191B1A]/10 pt-4 font-mono-tabular text-[11px] text-[#191B1A]/55 dark:border-white/10 dark:text-[#F2EFE9]/55">
+          <div className="mt-5 flex items-center gap-2 border-t border-[#D8D8CE] pt-4 text-[11px] text-[#888888] dark:border-[#2A2F3A] dark:text-[#A8A8A0]">
             <Mail className="h-3.5 w-3.5 shrink-0" />
             <span>Read-only scope only · Tokens stay in browser memory and are never stored on disk.</span>
           </div>
@@ -524,36 +524,36 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
       </div>
 
       {/* Recent Sync Audit Log */}
-      <section className="rounded-[6px] border border-[#191B1A]/12 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:border-white/10 dark:bg-[#1B1E1C]">
-        <div className="border-b border-[#191B1A]/10 px-4 py-4 sm:px-6 dark:border-white/10">
-          <h3 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+      <section className="rounded-[20px] border border-[#D8D8CE] bg-white dark:border-[#2A2F3A] dark:bg-[#1E2430]">
+        <div className="border-b border-[#D8D8CE] px-4 py-4 sm:px-6 dark:border-[#2A2F3A]">
+          <h3 className="text-lg font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
             Recent Sync Activity
           </h3>
-          <p className="text-sm text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
+          <p className="text-xs text-[#888888] dark:text-[#A8A8A0]">
             Shows every parsed transaction, skipped promotional email, and deduplicated message
           </p>
         </div>
 
         {syncLogs.length === 0 ? (
-          <div className="px-6 py-10 text-center font-mono-tabular text-xs text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+          <div className="px-6 py-10 text-center text-xs text-[#888888] dark:text-[#A8A8A0]">
             No synced emails logged yet. Click &ldquo;Sync Gmail Inbox Now&rdquo; above to scan your connected mailbox.
           </div>
         ) : (
-          <div className="divide-y divide-[#191B1A]/8 dark:divide-white/8">
+          <div className="divide-y divide-[#D8D8CE] dark:divide-[#2A2F3A]">
             {syncLogs.slice(0, 12).map((log) => (
               <div
                 key={log.id}
                 className="flex flex-col justify-between gap-1.5 px-4 py-3.5 sm:px-6 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className={`font-bold ${
                         log.outcome === 'transaction_saved'
-                          ? 'text-[#23533E] dark:text-[#6EB894]'
+                          ? 'text-[#2E7D32] dark:text-[#6EB894]'
                           : log.outcome === 'duplicate_ignored'
-                            ? 'text-amber-700 dark:text-amber-400'
-                            : 'text-[#191B1A]/55 dark:text-[#F2EFE9]/55'
+                            ? 'text-amber-600 dark:text-amber-400'
+                            : 'text-[#888888] dark:text-[#A8A8A0]'
                       }`}
                     >
                       {log.outcome === 'transaction_saved'
@@ -562,28 +562,28 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
                           ? 'Duplicate Skipped'
                           : 'Non-Transaction Skipped'}
                     </span>
-                    <span aria-hidden="true" className="text-[#191B1A]/25 dark:text-white/25">
+                    <span aria-hidden="true" className="text-[#D8D8CE] dark:text-[#2A2F3A]">
                       ·
                     </span>
-                    <span className="truncate text-[#191B1A]/75 dark:text-[#F2EFE9]/75">
+                    <span className="truncate text-[#1A1A2E]/80 dark:text-[#F5F5EE]/80">
                       {log.sender}
                     </span>
                     {log.parser_source && (
                       <>
-                        <span aria-hidden="true" className="text-[#191B1A]/25 dark:text-white/25">
+                        <span aria-hidden="true" className="text-[#D8D8CE] dark:text-[#2A2F3A]">
                           ·
                         </span>
-                        <span className="text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
+                        <span className="text-[#888888] dark:text-[#A8A8A0]">
                           {log.parser_source}
                         </span>
                       </>
                     )}
                   </div>
-                  <div className="mt-0.5 truncate font-display text-base font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+                  <div className="mt-0.5 truncate text-sm font-semibold text-[#1A1A2E] dark:text-[#F5F5EE]">
                     {log.detail || log.subject}
                   </div>
                 </div>
-                <div className="font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55 shrink-0">
+                <div className="font-tabular text-[11px] text-[#888888] dark:text-[#A8A8A0] shrink-0">
                   {new Date(log.created_at).toLocaleTimeString('en-IN', {
                     hour: '2-digit',
                     minute: '2-digit',

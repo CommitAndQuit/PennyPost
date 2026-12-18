@@ -19,8 +19,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
       <button
         type="button"
         onClick={install}
-        className={`inline-flex items-center justify-center gap-2 rounded-[4px] border border-[#23533E]/25 bg-[#E8F0EA] font-mono-tabular font-bold text-[#23533E] hover:bg-[#DCE9DF] dark:border-[#529A77]/35 dark:bg-[#23533E]/30 dark:text-[#9FD6B9] dark:hover:bg-[#23533E]/45 transition-colors whitespace-nowrap shrink-0 ${
-          compact ? 'px-3 py-1.5 text-xs min-h-[36px]' : 'w-full px-3.5 py-2 text-xs min-h-[40px]'
+        className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#1A2332] font-semibold text-[#F5F5EE] hover:opacity-90 dark:bg-[#2EC4B6] dark:text-[#1A2332] transition-all whitespace-nowrap shrink-0 ${
+          compact ? 'px-3.5 py-1.5 text-xs min-h-[36px]' : 'w-full px-4 py-2.5 text-xs min-h-[42px]'
         }`}
       >
         <Download className="h-3.5 w-3.5 shrink-0" />
@@ -35,8 +35,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`inline-flex items-center justify-center gap-2 rounded-[4px] border border-[#191B1A]/20 bg-white font-mono-tabular font-bold text-[#191B1A] hover:bg-[#FAF8F5] dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors whitespace-nowrap shrink-0 ${
-            compact ? 'px-3 py-1.5 text-xs min-h-[36px]' : 'w-full px-3.5 py-2 text-xs min-h-[40px]'
+          className={`inline-flex items-center justify-center gap-2 rounded-full border border-[#D8D8CE] bg-white font-semibold text-[#1A1A2E] hover:bg-[#F5F5EE] dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE] dark:hover:bg-[#2A2F3A] transition-colors whitespace-nowrap shrink-0 ${
+            compact ? 'px-3.5 py-1.5 text-xs min-h-[36px]' : 'w-full px-4 py-2.5 text-xs min-h-[42px]'
           }`}
         >
           <Share className="h-3.5 w-3.5 shrink-0" />

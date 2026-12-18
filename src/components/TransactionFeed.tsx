@@ -112,20 +112,20 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Filter Toolbar */}
-      <div className="rounded-[6px] border border-[#191B1A]/12 bg-white p-3.5 sm:p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:border-white/10 dark:bg-[#1B1E1C]">
+      <div className="rounded-[20px] border border-[#D8D8CE] bg-[#F5F5EE]/70 p-3.5 sm:p-4 dark:border-[#2A2F3A] dark:bg-[#14171F]/70">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           {/* Search Input */}
           <div className="relative w-full xl:max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#191B1A]/45 dark:text-[#F2EFE9]/45" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#888888] dark:text-[#A8A8A0]" />
             <input
               type="search"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search merchant, card/account digits, bank, or notes..."
               aria-label="Search transactions"
-              className="w-full min-h-[44px] sm:min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#FAF8F5] pl-9 pr-3 font-mono-tabular text-xs text-[#191B1A] placeholder:text-[#191B1A]/45 focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9] dark:placeholder:text-[#F2EFE9]/40 dark:focus:border-[#529A77]"
+              className="w-full min-h-[42px] rounded-[12px] border border-[#D8D8CE] bg-white pl-10 pr-3 text-xs font-medium text-[#1A1A2E] placeholder:text-[#888888] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE] dark:placeholder:text-[#A8A8A0] dark:focus:border-[#2EC4B6]"
             />
           </div>
 
@@ -133,7 +133,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
           <div className="grid grid-cols-1 gap-2 min-[460px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
             {/* Segmented Type Control */}
             <div
-              className="grid grid-cols-3 items-center rounded-[4px] border border-[#191B1A]/12 bg-[#FAF8F5] p-1 min-[460px]:col-span-2 sm:inline-flex dark:border-white/10 dark:bg-[#161918]"
+              className="grid grid-cols-3 items-center rounded-full border border-[#D8D8CE] bg-white p-1 min-[460px]:col-span-2 sm:inline-flex dark:border-[#2A2F3A] dark:bg-[#1E2430]"
               role="group"
               aria-label="Filter by transaction type"
             >
@@ -142,10 +142,10 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                   key={t}
                   type="button"
                   onClick={() => onTypeFilterChange(t)}
-                  className={`min-h-[36px] sm:min-h-[30px] rounded-[3px] px-3 font-mono-tabular text-[11px] font-bold transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] rounded-full px-3 text-[11px] font-bold transition-colors whitespace-nowrap ${
                     typeFilter === t
-                      ? 'bg-[#23533E] text-white dark:bg-[#2E6B50]'
-                      : 'text-[#191B1A]/65 hover:text-[#191B1A] dark:text-[#F2EFE9]/65 dark:hover:text-[#F2EFE9]'
+                      ? 'bg-[#1A2332] text-[#F5F5EE] dark:bg-[#2EC4B6] dark:text-[#1A2332]'
+                      : 'text-[#888888] hover:text-[#1A1A2E] dark:text-[#A8A8A0] dark:hover:text-[#F5F5EE]'
                   }`}
                 >
                   {t === 'ALL' ? 'All' : t === 'DEBIT' ? 'Debits' : 'Credits'}
@@ -157,7 +157,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
               value={instrumentFilter}
               onChange={(e) => onInstrumentFilterChange(e.target.value)}
               aria-label="Filter by card or UPI account"
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto sm:max-w-[220px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+              className="min-h-[40px] w-full sm:w-auto sm:max-w-[220px] rounded-[12px] border border-[#D8D8CE] bg-white px-3 text-xs font-medium text-[#1A1A2E] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE]"
             >
               <option value="ALL">All Cards &amp; UPI</option>
               {instrumentOptions.map((inst) => (
@@ -174,7 +174,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
               value={modeFilter}
               onChange={(e) => onModeFilterChange(e.target.value as PaymentMode | 'ALL')}
               aria-label="Filter by payment mode"
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+              className="min-h-[40px] w-full sm:w-auto rounded-[12px] border border-[#D8D8CE] bg-white px-3 text-xs font-medium text-[#1A1A2E] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE]"
             >
               <option value="ALL">All Modes</option>
               {PAYMENT_MODES.map((m) => (
@@ -188,7 +188,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
               value={categoryFilter}
               onChange={(e) => onCategoryFilterChange(e.target.value as ExpenseCategory | 'ALL')}
               aria-label="Filter by category"
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
+              className="min-h-[40px] w-full sm:w-auto rounded-[12px] border border-[#D8D8CE] bg-white px-3 text-xs font-medium text-[#1A1A2E] focus:border-[#1A2332] focus:outline-none dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE]"
             >
               <option value="ALL">All Categories</option>
               {EXPENSE_CATEGORIES.map((c) => (
@@ -202,7 +202,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
               type="button"
               onClick={handleExportCsv}
               disabled={transactions.length === 0}
-              className="inline-flex min-h-[44px] sm:min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-[4px] border border-[#191B1A]/20 bg-white px-3.5 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#FAF8F5] disabled:opacity-50 dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors whitespace-nowrap"
+              className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border border-[#D8D8CE] bg-white px-4 text-xs font-bold text-[#1A1A2E] hover:bg-[#F5F5EE] disabled:opacity-50 dark:border-[#2A2F3A] dark:bg-[#1E2430] dark:text-[#F5F5EE] dark:hover:bg-[#2A2F3A] transition-colors whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export CSV</span>
@@ -212,25 +212,25 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
       </div>
 
       {/* Ledger Container */}
-      <div className="overflow-hidden rounded-[6px] border border-[#191B1A]/12 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:border-white/10 dark:bg-[#1B1E1C]">
+      <div className="overflow-hidden rounded-[20px] border border-[#D8D8CE] bg-white dark:border-[#2A2F3A] dark:bg-[#1E2430]">
         {loading && transactions.length === 0 ? (
-          <div className="divide-y divide-[#191B1A]/8 dark:divide-white/8">
+          <div className="divide-y divide-[#D8D8CE] dark:divide-[#2A2F3A]">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-14 animate-pulse bg-[#FAF8F5]/60 dark:bg-white/5" />
+              <div key={i} className="h-14 animate-pulse bg-[#F5F5EE]/60 dark:bg-white/5" />
             ))}
           </div>
         ) : transactions.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <p className="font-display text-xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+          <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+            <p className="text-lg font-bold text-[#1A1A2E] dark:text-[#F5F5EE]">
               No matching transactions found
             </p>
-            <p className="mt-1 max-w-sm text-base text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
+            <p className="mt-1 max-w-sm text-sm text-[#888888] dark:text-[#A8A8A0]">
               Try adjusting your search or filters, or log an expense manually.
             </p>
             <button
               type="button"
               onClick={onAddManual}
-              className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-[4px] bg-[#23533E] px-4 py-2 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] dark:bg-[#2E6B50] transition-colors"
+              className="mt-4 inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#1A2332] px-5 py-2 text-xs font-bold text-[#F5F5EE] hover:opacity-90 dark:bg-[#2EC4B6] dark:text-[#1A2332] transition-opacity"
             >
               <Plus className="h-4 w-4" />
               <span>Add Expense</span>
@@ -242,28 +242,28 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#191B1A]/12 bg-[#FAF8F5] dark:border-white/10 dark:bg-[#161918]">
-                    <th className="label-tag px-5 py-3 text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                  <tr className="border-b border-[#D8D8CE] bg-[#F5F5EE]/70 dark:border-[#2A2F3A] dark:bg-[#14171F]/70">
+                    <th className="label-tag px-5 py-3 text-[#888888] dark:text-[#A8A8A0]">
                       Merchant / Payee
                     </th>
-                    <th className="label-tag px-4 py-3 text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                    <th className="label-tag px-4 py-3 text-[#888888] dark:text-[#A8A8A0]">
                       Category
                     </th>
-                    <th className="label-tag px-4 py-3 text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                    <th className="label-tag px-4 py-3 text-[#888888] dark:text-[#A8A8A0]">
                       Card / UPI Account
                     </th>
-                    <th className="label-tag hidden xl:table-cell px-4 py-3 text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                    <th className="label-tag hidden xl:table-cell px-4 py-3 text-[#888888] dark:text-[#A8A8A0]">
                       Source
                     </th>
-                    <th className="label-tag px-4 py-3 text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                    <th className="label-tag px-4 py-3 text-[#888888] dark:text-[#A8A8A0]">
                       Date
                     </th>
-                    <th className="label-tag px-5 py-3 text-right text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                    <th className="label-tag px-5 py-3 text-right text-[#888888] dark:text-[#A8A8A0]">
                       Amount
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#191B1A]/8 dark:divide-white/8">
+                <tbody className="divide-y divide-[#D8D8CE] dark:divide-[#2A2F3A]">
                   {transactions.map((tx) => {
                     const isExcluded = Boolean(
                       tx.exclude_from_totals || tx.category === 'Credit Card Payment'
@@ -274,33 +274,33 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                       <tr
                         key={tx.id}
                         onClick={() => onSelectTransaction(tx)}
-                        className="cursor-pointer hover:bg-[#FAF8F5] dark:hover:bg-[#242826] transition-colors"
+                        className="cursor-pointer hover:bg-[#F5F5EE]/60 dark:hover:bg-white/[0.03] transition-colors"
                       >
                         <td className="px-5 py-3.5">
-                          <div className="font-display text-lg font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+                          <div className="text-[15px] font-semibold text-[#1A1A2E] dark:text-[#F5F5EE]">
                             {tx.merchant}
                           </div>
                           {tx.notes && (
-                            <div className="mt-0.5 max-w-xs truncate text-sm text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                            <div className="mt-0.5 max-w-xs truncate text-xs text-[#888888] dark:text-[#A8A8A0]">
                               {tx.notes}
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-mono-tabular text-xs text-[#191B1A]/70 dark:text-[#F2EFE9]/70">
+                        <td className="px-4 py-3.5 text-xs text-[#1A1A2E]/80 dark:text-[#F5F5EE]/80">
                           <div>{tx.category}</div>
                           {isExcluded && (
-                            <div className="mt-0.5 text-[10px] text-[#191B1A]/45 dark:text-[#F2EFE9]/45">
+                            <div className="mt-0.5 text-[10px] text-[#888888] dark:text-[#A8A8A0]">
                               Excluded from totals
                             </div>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-mono-tabular text-xs text-[#191B1A]/70 dark:text-[#F2EFE9]/70">
+                        <td className="px-4 py-3.5 text-xs text-[#1A1A2E]/80 dark:text-[#F5F5EE]/80">
                           {inst.label}
                         </td>
-                        <td className="hidden xl:table-cell px-4 py-3.5 font-mono-tabular text-xs text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                        <td className="hidden xl:table-cell px-4 py-3.5 text-xs text-[#888888] dark:text-[#A8A8A0]">
                           {formatParserLabel(tx.parser_source)}
                         </td>
-                        <td className="px-4 py-3.5 font-mono-tabular text-xs text-[#191B1A]/55 dark:text-[#F2EFE9]/55 whitespace-nowrap">
+                        <td className="px-4 py-3.5 font-tabular text-xs text-[#888888] dark:text-[#A8A8A0] whitespace-nowrap">
                           {new Date(tx.transaction_date).toLocaleDateString('en-IN', {
                             day: '2-digit',
                             month: 'short',
@@ -308,12 +308,12 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                           })}
                         </td>
                         <td
-                          className={`px-5 py-3.5 text-right font-mono-tabular text-sm font-bold whitespace-nowrap ${
+                          className={`px-5 py-3.5 text-right font-tabular text-sm font-bold whitespace-nowrap ${
                             isExcluded
-                              ? 'text-[#191B1A]/50 dark:text-[#F2EFE9]/50'
+                              ? 'text-[#888888] dark:text-[#A8A8A0]'
                               : isCredit
-                                ? 'text-[#23533E] dark:text-[#6EB894]'
-                                : 'text-[#191B1A] dark:text-[#F2EFE9]'
+                                ? 'text-[#2E7D32] dark:text-[#6EB894]'
+                                : 'text-[#1A1A2E] dark:text-[#F5F5EE]'
                           }`}
                         >
                           {isExcluded ? '' : isCredit ? '+' : '-'}
@@ -327,7 +327,7 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
             </div>
 
             {/* Mobile Touch-First Tap List */}
-            <div className="divide-y divide-[#191B1A]/8 md:hidden dark:divide-white/8">
+            <div className="divide-y divide-[#D8D8CE] md:hidden dark:divide-[#2A2F3A]">
               {transactions.map((tx) => {
                 const isExcluded = Boolean(
                   tx.exclude_from_totals || tx.category === 'Credit Card Payment'
@@ -339,16 +339,16 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                     key={tx.id}
                     type="button"
                     onClick={() => onSelectTransaction(tx)}
-                    className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#FAF8F5] dark:hover:bg-[#242826]"
+                    className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#F5F5EE]/60 dark:hover:bg-white/[0.03]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border ${
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] ${
                           isExcluded
-                            ? 'border-[#191B1A]/15 bg-[#FAF8F5] text-[#191B1A]/50 dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9]/50'
+                            ? 'bg-[#ECECE3] text-[#888888] dark:bg-[#2A2F3A] dark:text-[#A8A8A0]'
                             : isCredit
-                              ? 'border-[#23533E]/30 bg-[#E8F0EA] text-[#23533E] dark:border-[#529A77]/35 dark:bg-[#23533E]/30 dark:text-[#6EB894]'
-                              : 'border-[#191B1A]/15 bg-[#FAF8F5] text-[#191B1A] dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9]'
+                              ? 'bg-[#D4EEE6] text-[#1A2332] dark:bg-[#224D45] dark:text-[#F5F5EE]'
+                              : 'bg-[#F5F5EE] text-[#1A1A2E] dark:bg-[#2A2F3A] dark:text-[#F5F5EE]'
                         }`}
                       >
                         {isCredit ? (
@@ -358,10 +358,10 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate font-display text-lg font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+                        <div className="truncate text-[15px] font-semibold text-[#1A1A2E] dark:text-[#F5F5EE]">
                           {tx.merchant}
                         </div>
-                        <div className="mt-0.5 truncate font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                        <div className="mt-0.5 truncate text-[12px] text-[#888888] dark:text-[#A8A8A0]">
                           {tx.category} · {inst.label}
                           {isExcluded ? ' · Excluded' : ''}
                         </div>
@@ -369,18 +369,18 @@ export const TransactionFeed: React.FC<TransactionFeedProps> = ({
                     </div>
                     <div className="text-right shrink-0">
                       <div
-                        className={`font-mono-tabular text-sm font-bold ${
+                        className={`font-tabular text-sm font-bold ${
                           isExcluded
-                            ? 'text-[#191B1A]/50 dark:text-[#F2EFE9]/50'
+                            ? 'text-[#888888] dark:text-[#A8A8A0]'
                             : isCredit
-                              ? 'text-[#23533E] dark:text-[#6EB894]'
-                              : 'text-[#191B1A] dark:text-[#F2EFE9]'
+                              ? 'text-[#2E7D32] dark:text-[#6EB894]'
+                              : 'text-[#1A1A2E] dark:text-[#F5F5EE]'
                         }`}
                       >
                         {isExcluded ? '' : isCredit ? '+' : '-'}
                         {formatCurrency(tx.amount, tx.currency)}
                       </div>
-                      <div className="mt-0.5 font-mono-tabular text-[11px] text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
+                      <div className="mt-0.5 font-tabular text-[11px] text-[#888888] dark:text-[#A8A8A0]">
                         {new Date(tx.transaction_date).toLocaleDateString('en-IN', {
                           day: '2-digit',
                           month: 'short',

@@ -26,6 +26,9 @@ import {
   computeLocalMonthlySummary,
   deleteLocalTransaction,
   exportLocalBackupJson,
+  fetchLocalMonthCategoryGroups,
+  fetchLocalMonthlyTotalsMap,
+  fetchLocalMultiMonthTrends,
   getLocalUser,
   hasProcessedMessageId,
   importLocalBackupJson,
@@ -42,6 +45,8 @@ import {
   upsertHydratedSyncLogs,
   upsertHydratedTransactions,
   upsertLocalUser,
+  type MonthCategoryGroupsResult,
+  type MonthSpendPoint,
 } from './localDb';
 import type {
   DashboardSummary,
@@ -311,6 +316,28 @@ export async function fetchMonthlySummary(
     };
   }
   return computeLocalMonthlySummary(activeUser.id, month, instrumentKey);
+}
+
+export async function fetchMultiMonthTrends(
+  anchorMonth: string,
+  count = 6
+): Promise<MonthSpendPoint[]> {
+  if (!activeUser) return [];
+  return fetchLocalMultiMonthTrends(activeUser.id, anchorMonth, count);
+}
+
+export async function fetchMonthlyTotalsMap(
+  months: string[]
+): Promise<Record<string, number>> {
+  if (!activeUser) return {};
+  return fetchLocalMonthlyTotalsMap(activeUser.id, months);
+}
+
+export async function fetchMonthCategoryGroups(
+  month: string
+): Promise<MonthCategoryGroupsResult | null> {
+  if (!activeUser) return null;
+  return fetchLocalMonthCategoryGroups(activeUser.id, month);
 }
 
 export async function createManualTransaction(payload: {

@@ -1,16 +1,27 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   type User,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import rawFirebaseConfig from '../../firebase-applet-config.json';
+import {
+  formatFirebaseAuthError,
+  resolveFirebaseConfig,
+  type FirebaseEnvOverrides,
+} from './firebaseAuthHelpers';
 
 // Read-only Gmail scope for syncing transactions from a dedicated expense email account
 export const SCOPES = ['https://www.googleapis.com/auth/gmail.readonly'] as const;
+
+const envOverrides: FirebaseEnvOverrides =
+  (import.meta as { env?: FirebaseEnvOverrides }).env ?? {};
+const firebaseConfig = resolveFirebaseConfig(rawFirebaseConfig, envOverrides);
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -98,7 +109,21 @@ export function initFirebaseAuth(
   onUserSignedIn: (user: User, idToken: string, gmailAccessToken: string | null) => void,
   onUserSignedOut: () => void
 ): () => void {
+  const redirectReady = getRedirectResult(auth)
+    .then((result) => {
+      if (result) {
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        if (credential?.accessToken) {
+          cachedGmailAccessToken = credential.accessToken;
+        }
+      }
+    })
+    .catch(() => {
+      // Redirect errors are surfaced on explicit sign-in attempts
+    });
+
   return onAuthStateChanged(auth, async (user) => {
+    await redirectReady;
     if (user) {
       try {
         const idToken = await user.getIdToken();
@@ -114,20 +139,24 @@ export function initFirebaseAuth(
   });
 }
 
+function buildGoogleProvider(): GoogleAuthProvider {
+  const provider = new GoogleAuthProvider();
+  for (const scope of SCOPES) {
+    provider.addScope(scope);
+  }
+  // Always show account chooser so users can pick their dedicated expense Gmail account
+  provider.setCustomParameters({ prompt: 'select_account' });
+  return provider;
+}
+
 export async function signInWithGoogleForGmailSync(): Promise<{
   user: User;
   idToken: string;
   gmailAccessToken: string;
 }> {
   isSigningIn = true;
+  const provider = buildGoogleProvider();
   try {
-    const provider = new GoogleAuthProvider();
-    for (const scope of SCOPES) {
-      provider.addScope(scope);
-    }
-    // Always show account chooser so users can pick their dedicated expense Gmail account
-    provider.setCustomParameters({ prompt: 'select_account' });
-
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
@@ -142,6 +171,16 @@ export async function signInWithGoogleForGmailSync(): Promise<{
       idToken,
       gmailAccessToken: credential.accessToken,
     };
+  } catch (err: unknown) {
+    const code =
+      err && typeof err === 'object' && 'code' in err && typeof err.code === 'string'
+        ? err.code
+        : null;
+    if (code === 'auth/popup-blocked') {
+      await signInWithRedirect(auth, provider);
+      return new Promise(() => {});
+    }
+    throw new Error(formatFirebaseAuthError(err));
   } finally {
     isSigningIn = false;
   }

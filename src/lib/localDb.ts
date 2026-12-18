@@ -12,6 +12,7 @@ import {
   normalizePaymentInstrumentInput,
   resolveTransactionInstrument,
 } from './paymentInstrument';
+import { getTrailingMonthKeys } from './txnTheme';
 
 const DB_NAME = 'zerosight_device_db';
 const DB_VERSION = 1;
@@ -483,6 +484,167 @@ export async function computeLocalMonthlySummary(
 ): Promise<DashboardSummary> {
   const items = await listLocalTransactions({ userId, month });
   return computeMonthlySummaryFromTransactions(items, month, instrumentKey);
+}
+
+export interface MonthSpendPoint {
+  month: string;
+  totalDebit: number;
+  count: number;
+}
+
+export interface CategoryGroupItem {
+  category: ExpenseCategory;
+  total: number;
+  count: number;
+  transactions: Transaction[];
+}
+
+export interface MajorGroupData {
+  key: 'spends' | 'income' | 'excluded';
+  label: string;
+  total: number;
+  count: number;
+  subGroups: CategoryGroupItem[];
+}
+
+export interface MonthCategoryGroupsResult {
+  month: string;
+  spends: MajorGroupData;
+  income: MajorGroupData;
+  excluded: MajorGroupData;
+}
+
+export function computeMultiMonthSpendSeries(
+  allTransactions: Transaction[],
+  anchorMonth: string,
+  count = 6
+): MonthSpendPoint[] {
+  const months = getTrailingMonthKeys(anchorMonth, count);
+  const buckets = new Map<string, { totalDebit: number; count: number }>(
+    months.map((m) => [m, { totalDebit: 0, count: 0 }])
+  );
+
+  for (const tx of allTransactions) {
+    if (tx.transaction_type !== 'DEBIT' || isTransactionExcludedFromTotals(tx)) continue;
+    const mKey = tx.transaction_date.slice(0, 7);
+    const bucket = buckets.get(mKey);
+    if (!bucket) continue;
+    bucket.totalDebit += tx.amount;
+    bucket.count += 1;
+  }
+
+  return months.map((m) => {
+    const b = buckets.get(m)!;
+    return {
+      month: m,
+      totalDebit: Math.round(b.totalDebit * 100) / 100,
+      count: b.count,
+    };
+  });
+}
+
+export function computeMonthlyTotalsMap(
+  allTransactions: Transaction[],
+  months: string[]
+): Record<string, number> {
+  const allowed = new Set(months);
+  const totals: Record<string, number> = {};
+  for (const m of months) {
+    totals[m] = 0;
+  }
+  for (const tx of allTransactions) {
+    if (tx.transaction_type !== 'DEBIT' || isTransactionExcludedFromTotals(tx)) continue;
+    const mKey = tx.transaction_date.slice(0, 7);
+    if (allowed.has(mKey)) {
+      totals[mKey] = Math.round((totals[mKey] + tx.amount) * 100) / 100;
+    }
+  }
+  return totals;
+}
+
+function buildMajorGroup(
+  key: MajorGroupData['key'],
+  label: string,
+  items: Transaction[]
+): MajorGroupData {
+  const catMap = new Map<ExpenseCategory, { total: number; transactions: Transaction[] }>();
+  let total = 0;
+  for (const tx of items) {
+    total += tx.amount;
+    const entry = catMap.get(tx.category) || { total: 0, transactions: [] };
+    entry.total += tx.amount;
+    entry.transactions.push(tx);
+    catMap.set(tx.category, entry);
+  }
+  const subGroups = Array.from(catMap.entries())
+    .map(([category, val]) => ({
+      category,
+      total: Math.round(val.total * 100) / 100,
+      count: val.transactions.length,
+      transactions: val.transactions.sort((a, b) =>
+        b.transaction_date.localeCompare(a.transaction_date)
+      ),
+    }))
+    .sort((a, b) => b.total - a.total);
+
+  return {
+    key,
+    label,
+    total: Math.round(total * 100) / 100,
+    count: items.length,
+    subGroups,
+  };
+}
+
+export function computeMonthCategoryGroups(
+  monthTransactions: Transaction[],
+  month: string
+): MonthCategoryGroupsResult {
+  const spendsItems: Transaction[] = [];
+  const incomeItems: Transaction[] = [];
+  const excludedItems: Transaction[] = [];
+
+  for (const tx of monthTransactions) {
+    if (isTransactionExcludedFromTotals(tx)) {
+      excludedItems.push(tx);
+    } else if (tx.transaction_type === 'CREDIT') {
+      incomeItems.push(tx);
+    } else {
+      spendsItems.push(tx);
+    }
+  }
+
+  return {
+    month,
+    spends: buildMajorGroup('spends', 'Spends', spendsItems),
+    income: buildMajorGroup('income', 'Income', incomeItems),
+    excluded: buildMajorGroup('excluded', 'Excluded', excludedItems),
+  };
+}
+
+export async function fetchLocalMultiMonthTrends(
+  userId: string,
+  anchorMonth: string,
+  count = 6
+): Promise<MonthSpendPoint[]> {
+  const all = await listAllLocalTransactionsRaw(userId);
+  return computeMultiMonthSpendSeries(all, anchorMonth, count);
+}
+
+export async function fetchLocalMonthlyTotalsMap(
+  userId: string,
+  months: string[]
+): Promise<Record<string, number>> {
+  const all = await listAllLocalTransactionsRaw(userId);
+  return computeMonthlyTotalsMap(all, months);
+}
+
+export async function fetchLocalMonthCategoryGroups(
+  userId: string,
+  month: string
+): Promise<MonthCategoryGroupsResult> {
+  const items = await listLocalTransactions({ userId, month });
+  return computeMonthCategoryGroups(items, month);
 }
 
 export async function updateLocalTransaction(
