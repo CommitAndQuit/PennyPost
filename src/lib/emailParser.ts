@@ -4,6 +4,7 @@ import {
   type Transaction,
   type TransactionType,
 } from '../types';
+import { extractInstrumentIdentifierFromText } from './paymentInstrument';
 
 export interface InboundEmailInput {
   from: string;
@@ -24,6 +25,7 @@ export interface ParsedTransaction {
   category: ExpenseCategory;
   payment_mode: PaymentMode;
   bank_name: string;
+  payment_instrument?: string | null;
   transaction_date: string;
   raw_email_snippet: string;
   parser_source: string;
@@ -34,7 +36,7 @@ export type EmailClassification =
   | { kind: 'transaction'; transaction: ParsedTransaction }
   | { kind: 'non_transaction'; reason: string; parser_source: string };
 
-export const EMAIL_PARSER_VERSION = 'v10';
+export const EMAIL_PARSER_VERSION = 'v11';
 
 const RAW_EMAIL_SNIPPET_LIMIT = 480;
 
@@ -512,12 +514,16 @@ function finalizeParsedTransaction(
   input: InboundEmailInput,
   fullText: string
 ): ParsedTransaction {
+  const resolvedInstrument =
+    tx.payment_instrument ?? extractInstrumentIdentifierFromText(fullText, tx.payment_mode);
+
   const isBillPayment = isCreditCardBillPaymentText(fullText, input.from, tx.merchant, tx.bank_name);
   if (isBillPayment) {
     const label =
       tx.bank_name !== 'Bank Alert' ? `${tx.bank_name} Credit Card Bill` : 'Credit Card Bill Payment';
     return {
       ...tx,
+      payment_instrument: resolvedInstrument,
       merchant:
         isBoilerplateMerchant(tx.merchant) || tx.merchant === 'Bank Transaction'
           ? label
@@ -534,6 +540,7 @@ function finalizeParsedTransaction(
   ) {
     return {
       ...tx,
+      payment_instrument: resolvedInstrument,
       transaction_type: 'DEBIT',
       category: inferCategory(tx.merchant, 'DEBIT', fullText, tx.bank_name),
       exclude_from_totals: false,
@@ -542,6 +549,7 @@ function finalizeParsedTransaction(
 
   return {
     ...tx,
+    payment_instrument: resolvedInstrument,
     exclude_from_totals: false,
   };
 }
@@ -1203,6 +1211,13 @@ export function reconcileOutdatedEmailTransaction(tx: Transaction): Transaction 
     changed = true;
   }
 
+  const detectedInstrument =
+    tx.payment_instrument || extractInstrumentIdentifierFromText(combinedText, tx.payment_mode);
+  const nextInstrument = detectedInstrument || tx.payment_instrument || null;
+  if (nextInstrument && nextInstrument !== (tx.payment_instrument ?? null)) {
+    changed = true;
+  }
+
   const upgradedSource = upgradeParserSourceTag(tx.parser_source);
   if (!changed && upgradedSource === tx.parser_source) {
     return null;
@@ -1213,6 +1228,7 @@ export function reconcileOutdatedEmailTransaction(tx: Transaction): Transaction 
     merchant: nextMerchant,
     transaction_type: nextType,
     category: nextCategory,
+    payment_instrument: nextInstrument,
     exclude_from_totals: nextExcluded,
     parser_source: upgradedSource,
     updated_at: new Date().toISOString(),

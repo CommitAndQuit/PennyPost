@@ -41,6 +41,8 @@ test('validation constants stay synchronized with firebase-blueprint.json and Di
   assert.equal(txProps.merchant.maxLength, BLUEPRINT_LIMITS.merchantMax);
   assert.equal(txProps.notes.maxLength, BLUEPRINT_LIMITS.notesMax);
   assert.equal(txProps.raw_email_snippet.maxLength, BLUEPRINT_LIMITS.snippetMax);
+  assert.equal(txProps.payment_instrument.maxLength, BLUEPRINT_LIMITS.paymentInstrumentMax);
+  assert.ok(rulesContent.includes('payment_instrument'));
 
   const deterministicId = buildDeterministicGmailTxId('gmail:193abc/xyz?');
   assert.equal(isValidBlueprintId(deterministicId), true);

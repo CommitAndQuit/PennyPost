@@ -170,6 +170,11 @@
           "maxLength": 80,
           "description": "Issuing bank or provider name."
         },
+        "payment_instrument": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional detected or user-entered card digits, UPI account mask, or VPA identifier."
+        },
         "transaction_date": {
           "type": "string",
           "minLength": 10,

@@ -1,93 +1,86 @@
 import React from 'react';
 import {
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
+  CreditCard,
+  Landmark,
   Plus,
-  ShieldCheck,
+  Smartphone,
+  Wallet,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { formatCurrency } from '../lib/api';
-import { formatSyncRecencyLabel } from '../lib/syncSchedule';
-import { BudgetTargetCard } from './BudgetTargetCard';
-import type { DashboardSummary, Transaction, UserProfile } from '../types';
+import { resolveTransactionInstrument } from '../lib/paymentInstrument';
+import type {
+  DashboardSummary,
+  PaymentInstrumentSummary,
+  PaymentMode,
+  Transaction,
+} from '../types';
 
 interface DashboardOverviewProps {
-  user: UserProfile;
-  isSandboxMode: boolean;
-  isGmailConnected: boolean;
-  dailySyncDue: boolean;
-  syncingGmail: boolean;
   selectedMonth: string;
-  budgetMonthKey: string;
-  budgetSummary: DashboardSummary | null;
   summary: DashboardSummary | null;
+  instrumentFilter: string;
+  onInstrumentFilterChange: (instrumentKey: string) => void;
   recentTransactions: Transaction[];
   loading: boolean;
   onSelectTransaction: (tx: Transaction) => void;
   onViewAllTransactions: () => void;
-  onOpenGmailSetup: () => void;
-  onQuickSyncGmail: () => void;
-  onRunDailyEmailSync: () => void;
   onAddManual: () => void;
-  onSaveBudget: (params: {
-    monthlyBudgetLimit: number | null;
-    alertThresholdPct: number;
-  }) => Promise<void>;
 }
 
 const CATEGORY_BAR_COLORS = [
-  'bg-emerald-700 dark:bg-emerald-500',
-  'bg-slate-700 dark:bg-slate-400',
-  'bg-teal-600 dark:bg-teal-400',
-  'bg-sky-700 dark:bg-sky-400',
-  'bg-amber-600 dark:bg-amber-400',
-  'bg-slate-500 dark:bg-slate-500',
+  'bg-[#23533E] dark:bg-[#529A77]',
+  'bg-[#191B1A] dark:bg-[#D4D0C8]',
+  'bg-[#3A7559] dark:bg-[#6EB894]',
+  'bg-[#525654] dark:bg-[#9CA09D]',
+  'bg-[#B45309] dark:bg-amber-400',
+  'bg-[#7C807D] dark:bg-[#6B706D]',
 ];
 
+function formatSelectedPeriodLabel(month: string): string {
+  if (month === 'ALL') return 'all months';
+  if (/^\d{4}-\d{2}$/.test(month)) {
+    const [year, mon] = month.split('-');
+    const date = new Date(Date.UTC(Number(year), Number(mon) - 1, 1));
+    return date.toLocaleString('en-US', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
+  return month;
+}
+
+function getInstrumentIcon(mode: PaymentMode) {
+  if (mode === 'Credit Card' || mode === 'Debit Card') {
+    return <CreditCard className="h-4 w-4" />;
+  }
+  if (mode === 'UPI') {
+    return <Smartphone className="h-4 w-4" />;
+  }
+  if (mode === 'NetBanking') {
+    return <Landmark className="h-4 w-4" />;
+  }
+  return <Wallet className="h-4 w-4" />;
+}
+
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
-  user,
-  isSandboxMode,
-  isGmailConnected,
-  dailySyncDue,
-  syncingGmail,
   selectedMonth,
-  budgetMonthKey,
-  budgetSummary,
   summary,
+  instrumentFilter,
+  onInstrumentFilterChange,
   recentTransactions,
   loading,
   onSelectTransaction,
   onViewAllTransactions,
-  onOpenGmailSetup,
-  onQuickSyncGmail,
-  onRunDailyEmailSync,
   onAddManual,
-  onSaveBudget,
 }) => {
   if (loading && !summary) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
-            />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white lg:col-span-7 dark:border-slate-800 dark:bg-slate-900" />
-          <div className="h-80 animate-pulse rounded-xl border border-slate-200 bg-white lg:col-span-5 dark:border-slate-800 dark:bg-slate-900" />
-        </div>
+        <div className="h-32 animate-pulse rounded-[6px] border border-[#191B1A]/12 bg-white dark:border-white/10 dark:bg-[#1B1E1C]" />
+        <div className="h-80 animate-pulse rounded-[6px] border border-[#191B1A]/12 bg-white dark:border-white/10 dark:bg-[#1B1E1C]" />
       </div>
     );
   }
@@ -96,240 +89,99 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const totalCredit = summary?.totalCredit ?? 0;
   const netFlow = summary?.netFlow ?? 0;
   const txCount = summary?.transactionCount ?? 0;
+  const instrumentBreakdown: PaymentInstrumentSummary[] = summary?.instrumentBreakdown ?? [];
+  const activeInstrument =
+    instrumentFilter !== 'ALL'
+      ? instrumentBreakdown.find((item) => item.instrumentKey === instrumentFilter) ?? null
+      : null;
 
-  const lastSyncedLabel = formatSyncRecencyLabel(user.last_synced_at);
+  const periodLabel = formatSelectedPeriodLabel(selectedMonth);
 
   return (
     <div className="space-y-6">
-      {/* Compact Last Synced Bar */}
-      <div className="flex flex-nowrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 sm:px-5 sm:py-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-400">
-            <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
-          </div>
-          <p className="min-w-0 truncate text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
-            {lastSyncedLabel}
-          </p>
-        </div>
-        <div className="shrink-0">
-          {isSandboxMode ? (
-            <button
-              type="button"
-              onClick={onOpenGmailSetup}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 sm:px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 transition-colors whitespace-nowrap"
-            >
-              <span>Connect Gmail</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          ) : isGmailConnected ? (
-            <button
-              type="button"
-              onClick={onQuickSyncGmail}
-              disabled={syncingGmail}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 sm:px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap"
-            >
-              <span>{syncingGmail ? 'Syncing...' : 'Sync Gmail'}</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={dailySyncDue ? onRunDailyEmailSync : onOpenGmailSetup}
-              disabled={syncingGmail}
-              className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 sm:px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors whitespace-nowrap"
-            >
-              <span>
-                {syncingGmail
-                  ? 'Syncing...'
-                  : dailySyncDue
-                    ? 'Sync Now'
-                    : 'Sync Settings'}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* 4-Column KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Monthly Spend
-          </div>
-          <div className="mt-1.5 sm:mt-2 font-mono-tabular text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+      {/* Editorial Stat Triptych */}
+      <section
+        aria-label="Monthly statement totals"
+        className="grid w-full grid-cols-1 divide-y divide-[#191B1A]/12 rounded-[6px] border border-[#191B1A]/12 bg-white shadow-[0_4px_16px_rgba(0,0,0,0.02)] md:grid-cols-3 md:divide-x md:divide-y-0 dark:divide-white/10 dark:border-white/10 dark:bg-[#1B1E1C]"
+      >
+        <div className="min-w-0 flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5 xl:px-8 xl:py-6">
+          <span className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+            Monthly Spends
+          </span>
+          <div className="mt-2 font-mono-tabular text-2xl sm:text-3xl lg:text-2xl xl:text-4xl font-bold tracking-tight text-[#191B1A] dark:text-[#F2EFE9] break-words">
             {formatCurrency(totalDebit)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-            {(summary?.excludedCount ?? 0) > 0
-              ? `Excludes ${formatCurrency(summary?.excludedBillPaymentsTotal ?? 0)} in card bill payments`
-              : 'Debits across UPI, cards & bank'}
-          </div>
+          <span className="label-tag mt-2 text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
+            Total Outgoing ({txCount} {txCount === 1 ? 'Txn' : 'Txns'})
+          </span>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="min-w-0 flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5 xl:px-8 xl:py-6">
+          <span className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
             Monthly Credits
-          </div>
-          <div className="mt-1.5 sm:mt-2 font-mono-tabular text-xl sm:text-2xl font-semibold tracking-tight text-emerald-700 dark:text-emerald-400">
+          </span>
+          <div className="mt-2 font-mono-tabular text-2xl sm:text-3xl lg:text-2xl xl:text-4xl font-bold tracking-tight text-[#23533E] dark:text-[#6EB894] break-words">
             {formatCurrency(totalCredit)}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-            Refunds, transfers &amp; income
-          </div>
+          <span className="label-tag mt-2 text-[#23533E] dark:text-[#6EB894]">
+            Inbound Verified
+          </span>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="min-w-0 flex flex-col justify-between px-4 py-4 sm:px-6 sm:py-5 xl:px-8 xl:py-6">
+          <span className="label-tag text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
             Net Cashflow
-          </div>
+          </span>
           <div
-            className={`mt-1.5 sm:mt-2 font-mono-tabular text-xl sm:text-2xl font-semibold tracking-tight ${
+            className={`mt-2 font-mono-tabular text-2xl sm:text-3xl lg:text-2xl xl:text-4xl font-bold tracking-tight break-words ${
               netFlow >= 0
-                ? 'text-emerald-700 dark:text-emerald-400'
+                ? 'text-[#23533E] dark:text-[#6EB894]'
                 : 'text-red-700 dark:text-red-400'
             }`}
           >
             {netFlow >= 0 ? '+' : '-'}
             {formatCurrency(Math.abs(netFlow))}
           </div>
-          <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-            {netFlow >= 0 ? 'Net surplus this month' : 'Net outflow this month'}
-          </div>
+          <span className="label-tag mt-2 text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
+            {netFlow >= 0 ? 'Operating Surplus' : 'Operating Deficit'}
+          </span>
         </div>
+      </section>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-          <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Tracked Entries
-          </div>
-          <div className="mt-1.5 sm:mt-2 font-mono-tabular text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-            {txCount}
-          </div>
-          <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
-            {summary?.paymentModeBreakdown[0]
-              ? `Top mode: ${summary.paymentModeBreakdown[0].mode}`
-              : 'No spend entries yet'}
-          </div>
-        </div>
-      </div>
-
-      <BudgetTargetCard
-        user={user}
-        selectedMonth={selectedMonth}
-        budgetMonthKey={budgetMonthKey}
-        budgetSummary={budgetSummary}
-        onSaveBudget={onSaveBudget}
-      />
-
-      {/* Main Analytics 2-Column Split */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Daily Cashflow Bar Chart */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                Daily Spend vs. Credits
+      {/* Category Breakdown */}
+      <section className="min-w-0 flex flex-col justify-between rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 dark:border-white/10 dark:bg-[#1B1E1C]">
+          <div>
+            <div className="border-b border-[#191B1A]/8 pb-3.5 dark:border-white/8">
+              <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#191B1A] dark:text-[#F2EFE9]">
+                Spend by Category
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Aggregated by transaction timestamp in INR
+              <p className="label-tag mt-0.5 text-[10px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                {activeInstrument
+                  ? `Category mix on ${activeInstrument.label}`
+                  : 'Share of total monthly debits'}
               </p>
             </div>
-            <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-slate-800 dark:bg-slate-300" />
-                Debit
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-xs bg-emerald-600 dark:bg-emerald-500" />
-                Credit
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-6 h-64 w-full">
-            {summary && summary.dailyTrend.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={summary.dailyTrend}
-                  margin={{ top: 4, right: 8, left: -12, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="rgba(148, 163, 184, 0.22)"
-                  />
-                  <XAxis
-                    dataKey="label"
-                    tick={{ fontSize: 11, fill: '#64748b' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: '#64748b' }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v: number) =>
-                      v >= 1000 ? `₹${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `₹${v}`
-                    }
-                  />
-                  <Tooltip
-                    formatter={(value: unknown, name: unknown) => [
-                      formatCurrency(Number(value) || 0),
-                      name === 'debit' ? 'Debit' : 'Credit',
-                    ]}
-                    contentStyle={{
-                      borderRadius: '10px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="debit" fill="#1e293b" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                  <Bar dataKey="credit" fill="#059669" radius={[4, 4, 0, 0]} maxBarSize={28} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded-lg border border-dashed border-slate-200 text-center dark:border-slate-800">
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                  No daily spend data for this month
-                </p>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Add a transaction or forward a bank alert to see your cashflow curve.
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Category Breakdown */}
-        <section className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
-          <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-              Spend by Category
-            </h3>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              Share of total monthly debits
-            </p>
 
             {summary && summary.categoryBreakdown.length > 0 ? (
               <div className="mt-5 space-y-4">
                 {summary.categoryBreakdown.slice(0, 6).map((item, idx) => (
                   <div key={item.category} className="space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <div className="flex items-baseline justify-between gap-2">
                       <div className="min-w-0 truncate">
-                        <span className="font-medium text-slate-900 dark:text-slate-100">
+                        <span className="text-base font-bold text-[#191B1A] dark:text-[#F2EFE9]">
                           {item.category}
                         </span>
-                        <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
-                          {item.count} {item.count === 1 ? 'txn' : 'txns'} · {item.percentage}%
+                        <span className="ml-2 font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                          ({item.count} {item.count === 1 ? 'txn' : 'txns'} · {item.percentage}%)
                         </span>
                       </div>
-                      <span className="font-mono-tabular text-sm font-semibold text-slate-900 dark:text-slate-100 shrink-0">
+                      <span className="font-mono-tabular text-xs font-bold text-[#191B1A] dark:text-[#F2EFE9] shrink-0">
                         {formatCurrency(item.amount)}
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-1 w-full overflow-hidden rounded-[2px] bg-[#191B1A]/8 dark:bg-white/10">
                       <div
-                        className={`h-full rounded-full ${CATEGORY_BAR_COLORS[idx % CATEGORY_BAR_COLORS.length]}`}
+                        className={`h-full rounded-[2px] ${CATEGORY_BAR_COLORS[idx % CATEGORY_BAR_COLORS.length]}`}
                         style={{ width: `${Math.min(100, Math.max(4, item.percentage))}%` }}
                       />
                     </div>
@@ -337,125 +189,242 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="mt-6 text-sm text-slate-500 dark:text-slate-400">
-                No expense categories recorded for this period yet.
+              <div className="mt-6 text-sm italic text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
+                No expense categories recorded for this selection yet.
               </div>
             )}
           </div>
 
-          {/* Payment mode footer summary */}
           {summary && summary.paymentModeBreakdown.length > 0 && (
-            <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <div className="mt-6 border-t border-[#191B1A]/8 pt-4 dark:border-white/8">
+              <div className="label-tag text-[10px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
                 Payment Mode Distribution
               </div>
-              <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 font-mono-tabular text-xs text-[#191B1A]/80 dark:text-[#F2EFE9]/80">
                 {summary.paymentModeBreakdown.map((pm) => (
                   <span key={pm.mode} className="whitespace-nowrap">
-                    <span className="font-medium text-slate-900 dark:text-slate-100">
-                      {pm.mode}
-                    </span>{' '}
-                    · <span className="font-mono-tabular">{formatCurrency(pm.amount)}</span>
+                    <strong className="text-[#191B1A] dark:text-[#F2EFE9]">{pm.mode}:</strong>{' '}
+                    {formatCurrency(pm.amount)}
                   </span>
                 ))}
               </div>
             </div>
           )}
-        </section>
-      </div>
+      </section>
 
-      {/* Recent Transactions List */}
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 dark:border-slate-800">
+      {/* Per-Card & Per-UPI Account Breakdown */}
+      <section className="space-y-3.5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
           <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#191B1A] dark:text-[#F2EFE9]">
+              Spend by Card &amp; UPI Account
+            </h3>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {instrumentFilter !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => onInstrumentFilterChange('ALL')}
+                className="inline-flex min-h-[34px] items-center rounded-[3px] border border-[#191B1A]/20 bg-white px-3 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#FAF8F5] dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9]"
+              >
+                Show All Instruments
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onViewAllTransactions}
+              className="inline-flex min-h-[34px] items-center gap-1 font-mono-tabular text-xs font-bold text-[#23533E] hover:underline dark:text-[#6EB894] whitespace-nowrap"
+            >
+              <span>Inspect in Ledger →</span>
+            </button>
+          </div>
+        </div>
+
+        {instrumentBreakdown.length === 0 ? (
+          <div className="rounded-[4px] border border-dashed border-[#191B1A]/15 bg-white px-5 py-8 text-center text-sm italic text-[#191B1A]/60 dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9]/60">
+            No card or UPI account activity recorded for {periodLabel} yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+            {instrumentBreakdown.map((inst) => {
+              const selected = instrumentFilter === inst.instrumentKey;
+              return (
+                <button
+                  key={inst.instrumentKey}
+                  type="button"
+                  onClick={() =>
+                    onInstrumentFilterChange(selected ? 'ALL' : inst.instrumentKey)
+                  }
+                  aria-pressed={selected}
+                  className={`flex flex-col justify-between gap-3 rounded-[4px] border p-4 text-left transition-colors ${
+                    selected
+                      ? 'border-[#23533E] bg-[#E8F0EA]/70 dark:border-[#6EB894] dark:bg-[#23533E]/25'
+                      : 'border-[#191B1A]/12 bg-white hover:bg-[#FAF8F5] dark:border-white/10 dark:bg-[#1B1E1C] dark:hover:bg-[#222624]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
+                          selected
+                            ? 'border-[#23533E] bg-[#23533E] text-white dark:border-[#6EB894] dark:bg-[#6EB894] dark:text-[#111312]'
+                            : 'border-[#191B1A]/15 bg-[#FAF8F5] text-[#191B1A] dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9]'
+                        }`}
+                      >
+                        {getInstrumentIcon(inst.paymentMode)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-base font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+                          {inst.bankName}
+                          {inst.accountMask ? ` ${inst.accountMask}` : ''}
+                        </div>
+                        <div className="label-tag truncate text-[10px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                          {inst.paymentMode} · {inst.count}{' '}
+                          {inst.count === 1 ? 'spend' : 'spends'}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-mono-tabular text-sm font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+                        {formatCurrency(inst.amount)}
+                      </div>
+                      <div className="font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                        {inst.percentage}%
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="h-1 w-full overflow-hidden rounded-[2px] bg-[#191B1A]/8 dark:bg-white/10">
+                      <div
+                        className="h-full rounded-[2px] bg-[#23533E] dark:bg-[#529A77]"
+                        style={{
+                          width: `${inst.amount > 0 ? Math.min(100, Math.max(4, inst.percentage)) : 0}%`,
+                        }}
+                      />
+                    </div>
+                    {inst.creditAmount > 0 && (
+                      <div className="font-mono-tabular text-[11px] font-bold text-[#23533E] dark:text-[#6EB894]">
+                        +{formatCurrency(inst.creditAmount)} credited ({inst.creditCount}{' '}
+                        {inst.creditCount === 1 ? 'entry' : 'entries'})
+                      </div>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Recent Activity List */}
+      <section className="rounded-[6px] border border-[#191B1A]/12 bg-white dark:border-white/10 dark:bg-[#1B1E1C]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#191B1A]/12 px-4 py-3.5 sm:px-6 sm:py-4 dark:border-white/10">
+          <div className="min-w-0">
+            <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#191B1A] dark:text-[#F2EFE9]">
               Recent Activity
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Click any entry to inspect parsed email context or edit details
+            <p className="label-tag text-[10px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+              {activeInstrument
+                ? `Filtered to ${activeInstrument.label} · Click entry to inspect`
+                : 'Click any entry to inspect parsed email context or edit details'}
             </p>
           </div>
           <button
             type="button"
             onClick={onViewAllTransactions}
-            className="inline-flex min-h-[40px] items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300 whitespace-nowrap"
+            className="inline-flex min-h-[40px] sm:min-h-[36px] items-center font-mono-tabular text-xs font-bold text-[#23533E] hover:underline dark:text-[#6EB894] whitespace-nowrap"
           >
-            <span>View All</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+            <span>View All →</span>
           </button>
         </div>
 
         {recentTransactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              No transactions recorded yet
+            <p className="text-base font-bold text-[#191B1A] dark:text-[#F2EFE9]">
+              {instrumentFilter !== 'ALL'
+                ? 'No transactions for this card or UPI account'
+                : 'No transactions recorded yet'}
             </p>
-            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-              Forward a bank alert email to your unique inbound alias or log your first expense manually.
+            <p className="mt-1 max-w-sm text-sm italic text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
+              {instrumentFilter !== 'ALL'
+                ? 'Clear the instrument filter or choose another month to review spends.'
+                : 'Pull down to sync your inbox or log your first expense manually.'}
             </p>
-            <button
-              type="button"
-              onClick={onAddManual}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 transition-colors"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Log First Entry</span>
-            </button>
+            {instrumentFilter !== 'ALL' ? (
+              <button
+                type="button"
+                onClick={() => onInstrumentFilterChange('ALL')}
+                className="mt-4 inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-[4px] border border-[#191B1A] bg-white px-4 py-2 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#FAF8F5] dark:border-white/20 dark:bg-[#161918] dark:text-[#F2EFE9]"
+              >
+                Show All Cards &amp; UPI
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onAddManual}
+                className="mt-4 inline-flex min-h-[44px] sm:min-h-[42px] items-center gap-2 rounded-[4px] bg-[#23533E] px-4 py-2 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Log First Entry</span>
+              </button>
+            )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#191B1A]/8 dark:divide-white/8">
             {recentTransactions.slice(0, 6).map((tx) => {
               const isExcluded = Boolean(
                 tx.exclude_from_totals || tx.category === 'Credit Card Payment'
               );
               const isCredit = tx.transaction_type === 'CREDIT';
+              const inst = resolveTransactionInstrument(tx);
               return (
                 <button
                   key={tx.id}
                   type="button"
                   onClick={() => onSelectTransaction(tx)}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-3.5 text-left hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                  className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3.5 sm:px-6 text-left hover:bg-[#FCFAF7] dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <div
-                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${
                         isExcluded
-                          ? 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                          ? 'border-[#191B1A]/15 text-[#191B1A]/50 dark:border-white/15 dark:text-[#F2EFE9]/50'
                           : isCredit
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                            ? 'border-[#23533E]/30 bg-[#E8F0EA] text-[#23533E] dark:border-[#6EB894]/30 dark:bg-[#23533E]/30 dark:text-[#6EB894]'
+                            : 'border-[#191B1A]/15 text-[#191B1A] dark:border-white/15 dark:text-[#F2EFE9]'
                       }`}
                     >
                       {isCredit ? (
-                        <ArrowDownLeft className="h-4 w-4" />
+                        <ArrowDownLeft className="h-3.5 w-3.5" />
                       ) : (
-                        <ArrowUpRight className="h-4 w-4" />
+                        <ArrowUpRight className="h-3.5 w-3.5" />
                       )}
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                      <div className="truncate text-base font-bold text-[#191B1A] dark:text-[#F2EFE9]">
                         {tx.merchant}
                       </div>
-                      <div className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                        {tx.category} · {tx.payment_mode} · {tx.bank_name}
+                      <div className="label-tag mt-0.5 truncate text-[10px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
+                        {tx.category} · {inst.label}
                         {isExcluded ? ' · Excluded from totals' : ''}
                       </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <div
-                      className={`font-mono-tabular text-sm font-semibold ${
+                      className={`font-mono-tabular text-sm font-bold ${
                         isExcluded
-                          ? 'text-slate-500 dark:text-slate-400'
+                          ? 'text-[#191B1A]/50 dark:text-[#F2EFE9]/50'
                           : isCredit
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-slate-900 dark:text-slate-100'
+                            ? 'text-[#23533E] dark:text-[#6EB894]'
+                            : 'text-[#191B1A] dark:text-[#F2EFE9]'
                       }`}
                     >
                       {isExcluded ? '' : isCredit ? '+' : '-'}
                       {formatCurrency(tx.amount, tx.currency)}
                     </div>
-                    <div className="mt-0.5 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="label-tag mt-0.5 text-[10px] text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
                       {new Date(tx.transaction_date).toLocaleDateString('en-IN', {
                         day: '2-digit',
                         month: 'short',

@@ -160,6 +160,7 @@ service cloud.firestore {
           'category',
           'payment_mode',
           'bank_name',
+          'payment_instrument',
           'transaction_date',
           'raw_email_snippet',
           'parser_source',
@@ -198,6 +199,7 @@ service cloud.firestore {
         && data.bank_name is string
         && data.bank_name.size() >= 1
         && data.bank_name.size() <= 80
+        && (!('payment_instrument' in data) || (data.payment_instrument is string && data.payment_instrument.size() <= 80))
         && data.transaction_date is string
         && data.transaction_date.size() >= 10
         && data.transaction_date.size() <= 64
@@ -331,6 +333,7 @@ service cloud.firestore {
               'category',
               'payment_mode',
               'bank_name',
+              'payment_instrument',
               'transaction_date',
               'notes',
               'exclude_from_totals',

@@ -40,6 +40,7 @@ export const BLUEPRINT_LIMITS = {
   paymentModeMax: 24,
   bankNameMin: 1,
   bankNameMax: 80,
+  paymentInstrumentMax: 80,
   snippetMax: 500,
   parserSourceMin: 1,
   parserSourceMax: 64,
@@ -161,6 +162,9 @@ export function sanitizeTransactionFields(tx: Transaction) {
   const bank_name = (tx.bank_name || 'Bank')
     .trim()
     .slice(0, BLUEPRINT_LIMITS.bankNameMax) || 'Bank';
+  const payment_instrument = (tx.payment_instrument || '')
+    .trim()
+    .slice(0, BLUEPRINT_LIMITS.paymentInstrumentMax);
   const rawDate = (tx.transaction_date || new Date().toISOString()).trim();
   const transaction_date = (
     rawDate.length >= 10 ? rawDate : new Date().toISOString()
@@ -193,6 +197,7 @@ export function sanitizeTransactionFields(tx: Transaction) {
     category,
     payment_mode,
     bank_name,
+    payment_instrument,
     transaction_date,
     raw_email_snippet,
     parser_source,

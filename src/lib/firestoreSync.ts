@@ -275,6 +275,10 @@ export async function hydrateWorkspaceFromFirestore(uid: string): Promise<{
       category: d.category as Transaction['category'],
       payment_mode: d.payment_mode as Transaction['payment_mode'],
       bank_name: typeof d.bank_name === 'string' ? d.bank_name : 'Bank',
+      payment_instrument:
+        typeof d.payment_instrument === 'string' && d.payment_instrument
+          ? d.payment_instrument
+          : null,
       transaction_date:
         typeof d.transaction_date === 'string' ? d.transaction_date : new Date().toISOString(),
       raw_email_snippet:
@@ -391,6 +395,7 @@ export async function updateTransactionInFirestore(
       category: sanitized.category,
       payment_mode: sanitized.payment_mode,
       bank_name: sanitized.bank_name,
+      payment_instrument: sanitized.payment_instrument,
       transaction_date: sanitized.transaction_date,
       notes: sanitized.notes,
       exclude_from_totals: sanitized.exclude_from_totals,

@@ -277,6 +277,7 @@ export async function syncGmailDirectlyInBrowser(
             category: classification.transaction.category,
             payment_mode: classification.transaction.payment_mode,
             bank_name: classification.transaction.bank_name,
+            payment_instrument: classification.transaction.payment_instrument ?? null,
             transaction_date: classification.transaction.transaction_date,
             raw_email_snippet: classification.transaction.raw_email_snippet,
             exclude_from_totals: Boolean(classification.transaction.exclude_from_totals),

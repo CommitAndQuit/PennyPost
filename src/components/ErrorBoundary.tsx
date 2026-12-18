@@ -38,18 +38,18 @@ export class ErrorBoundary extends React.Component<
   override render(): React.ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">
-          <div className="max-w-md rounded-xl border border-red-200 bg-white p-6 text-center shadow-sm dark:border-red-900/60 dark:bg-slate-900">
-            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+        <div className="flex min-h-screen items-center justify-center bg-app-gradient px-6">
+          <div className="max-w-md rounded-[6px] border border-red-300 bg-white p-6 text-center shadow-sm dark:border-red-900/60 dark:bg-[#1B1E1C]">
+            <h1 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
               Something went wrong
             </h1>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="mt-2 font-mono-tabular text-xs leading-relaxed text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
               {this.state.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex min-h-[40px] items-center justify-center rounded-lg bg-emerald-700 px-4 text-xs font-medium text-white hover:bg-emerald-800 transition-colors"
+              className="mt-5 inline-flex min-h-[40px] items-center justify-center rounded-[4px] bg-[#23533E] px-4 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] transition-colors"
             >
               Reload PennyPost
             </button>

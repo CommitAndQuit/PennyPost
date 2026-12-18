@@ -283,6 +283,7 @@ export async function fetchTransactions(params: {
   type?: TransactionType | 'ALL';
   paymentMode?: PaymentMode | 'ALL';
   category?: ExpenseCategory | 'ALL';
+  instrumentKey?: string | 'ALL';
   search?: string;
 }): Promise<Transaction[]> {
   if (!activeUser) return [];
@@ -292,7 +293,10 @@ export async function fetchTransactions(params: {
   });
 }
 
-export async function fetchMonthlySummary(month: string): Promise<DashboardSummary> {
+export async function fetchMonthlySummary(
+  month: string,
+  instrumentKey?: string | 'ALL'
+): Promise<DashboardSummary> {
   if (!activeUser) {
     return {
       month,
@@ -302,10 +306,11 @@ export async function fetchMonthlySummary(month: string): Promise<DashboardSumma
       transactionCount: 0,
       categoryBreakdown: [],
       paymentModeBreakdown: [],
+      instrumentBreakdown: [],
       dailyTrend: [],
     };
   }
-  return computeLocalMonthlySummary(activeUser.id, month);
+  return computeLocalMonthlySummary(activeUser.id, month, instrumentKey);
 }
 
 export async function createManualTransaction(payload: {
@@ -316,6 +321,7 @@ export async function createManualTransaction(payload: {
   category: ExpenseCategory;
   payment_mode: PaymentMode;
   bank_name: string;
+  payment_instrument?: string | null;
   transaction_date: string;
   notes?: string | null;
   exclude_from_totals?: boolean;
@@ -341,6 +347,7 @@ export async function updateTransactionRecord(
     category: ExpenseCategory;
     payment_mode: PaymentMode;
     bank_name: string;
+    payment_instrument: string | null;
     transaction_date: string;
     notes: string | null;
     exclude_from_totals: boolean;

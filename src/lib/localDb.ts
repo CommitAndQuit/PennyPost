@@ -8,6 +8,10 @@ import {
   type UserProfile,
   type WebhookLogEntry,
 } from '../types';
+import {
+  normalizePaymentInstrumentInput,
+  resolveTransactionInstrument,
+} from './paymentInstrument';
 
 const DB_NAME = 'zerosight_device_db';
 const DB_VERSION = 1;
@@ -177,6 +181,7 @@ export interface CreateLocalTransactionInput {
   category: ExpenseCategory;
   payment_mode: PaymentMode;
   bank_name: string;
+  payment_instrument?: string | null;
   transaction_date: string;
   raw_email_snippet?: string | null;
   parser_source?: string;
@@ -211,6 +216,7 @@ export async function insertLocalTransaction(
     category: input.category,
     payment_mode: input.payment_mode,
     bank_name: input.bank_name.trim().slice(0, 80),
+    payment_instrument: normalizePaymentInstrumentInput(input.payment_instrument),
     transaction_date: input.transaction_date,
     raw_email_snippet: input.raw_email_snippet ? input.raw_email_snippet.slice(0, 500) : null,
     parser_source: input.parser_source || 'manual',
@@ -272,6 +278,7 @@ export async function listLocalTransactions(params: {
   type?: TransactionType | 'ALL';
   paymentMode?: PaymentMode | 'ALL';
   category?: ExpenseCategory | 'ALL';
+  instrumentKey?: string | 'ALL';
   search?: string;
 }): Promise<Transaction[]> {
   const db = await openDb();
@@ -298,8 +305,14 @@ export async function listLocalTransactions(params: {
       if (params.category && params.category !== 'ALL' && tx.category !== params.category) {
         return false;
       }
+      if (params.instrumentKey && params.instrumentKey !== 'ALL') {
+        if (resolveTransactionInstrument(tx).instrumentKey !== params.instrumentKey) {
+          return false;
+        }
+      }
       if (searchLower) {
-        const hay = `${tx.merchant} ${tx.bank_name} ${tx.notes || ''} ${tx.raw_email_snippet || ''}`.toLowerCase();
+        const inst = resolveTransactionInstrument(tx);
+        const hay = `${tx.merchant} ${tx.bank_name} ${inst.label} ${tx.notes || ''} ${tx.raw_email_snippet || ''}`.toLowerCase();
         if (!hay.includes(searchLower)) return false;
       }
       return true;
@@ -311,11 +324,70 @@ export function isTransactionExcludedFromTotals(tx: Pick<Transaction, 'category'
   return Boolean(tx.exclude_from_totals || tx.category === 'Credit Card Payment');
 }
 
-export async function computeLocalMonthlySummary(
-  userId: string,
-  month: string
-): Promise<DashboardSummary> {
-  const items = await listLocalTransactions({ userId, month });
+export function computeMonthlySummaryFromTransactions(
+  items: Transaction[],
+  month: string,
+  instrumentKey?: string | 'ALL'
+): DashboardSummary {
+  const instMap = new Map<
+    string,
+    {
+      label: string;
+      bankName: string;
+      paymentMode: PaymentMode;
+      accountMask: string | null;
+      amount: number;
+      creditAmount: number;
+      count: number;
+      creditCount: number;
+    }
+  >();
+
+  let allActiveDebit = 0;
+  for (const tx of items) {
+    if (isTransactionExcludedFromTotals(tx)) continue;
+    const inst = resolveTransactionInstrument(tx);
+    const entry = instMap.get(inst.instrumentKey) || {
+      label: inst.label,
+      bankName: inst.bankName,
+      paymentMode: inst.paymentMode,
+      accountMask: inst.accountMask,
+      amount: 0,
+      creditAmount: 0,
+      count: 0,
+      creditCount: 0,
+    };
+    if (tx.transaction_type === 'DEBIT') {
+      allActiveDebit += tx.amount;
+      entry.amount += tx.amount;
+      entry.count += 1;
+    } else {
+      entry.creditAmount += tx.amount;
+      entry.creditCount += 1;
+    }
+    instMap.set(inst.instrumentKey, entry);
+  }
+
+  const instrumentBreakdown = Array.from(instMap.entries())
+    .map(([key, stats]) => ({
+      instrumentKey: key,
+      label: stats.label,
+      bankName: stats.bankName,
+      paymentMode: stats.paymentMode,
+      accountMask: stats.accountMask,
+      amount: Math.round(stats.amount * 100) / 100,
+      creditAmount: Math.round(stats.creditAmount * 100) / 100,
+      count: stats.count,
+      creditCount: stats.creditCount,
+      percentage:
+        allActiveDebit > 0 ? Math.round((stats.amount / allActiveDebit) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount || b.creditAmount - a.creditAmount);
+
+  const scopedItems =
+    instrumentKey && instrumentKey !== 'ALL'
+      ? items.filter((tx) => resolveTransactionInstrument(tx).instrumentKey === instrumentKey)
+      : items;
 
   let totalDebit = 0;
   let totalCredit = 0;
@@ -326,7 +398,7 @@ export async function computeLocalMonthlySummary(
   const modeMap = new Map<PaymentMode, { amount: number; count: number }>();
   const dailyMap = new Map<string, { debit: number; credit: number }>();
 
-  for (const tx of items) {
+  for (const tx of scopedItems) {
     if (isTransactionExcludedFromTotals(tx)) {
       excludedBillPaymentsTotal += tx.amount;
       excludedCount += 1;
@@ -399,8 +471,18 @@ export async function computeLocalMonthlySummary(
     excludedCount,
     categoryBreakdown,
     paymentModeBreakdown,
+    instrumentBreakdown,
     dailyTrend,
   };
+}
+
+export async function computeLocalMonthlySummary(
+  userId: string,
+  month: string,
+  instrumentKey?: string | 'ALL'
+): Promise<DashboardSummary> {
+  const items = await listLocalTransactions({ userId, month });
+  return computeMonthlySummaryFromTransactions(items, month, instrumentKey);
 }
 
 export async function updateLocalTransaction(
@@ -413,6 +495,7 @@ export async function updateLocalTransaction(
     category: ExpenseCategory;
     payment_mode: PaymentMode;
     bank_name: string;
+    payment_instrument: string | null;
     transaction_date: string;
     raw_email_snippet: string | null;
     notes: string | null;
@@ -450,6 +533,10 @@ export async function updateLocalTransaction(
       updates.bank_name !== undefined
         ? updates.bank_name.trim().slice(0, 80)
         : existing.bank_name,
+    payment_instrument:
+      updates.payment_instrument !== undefined
+        ? normalizePaymentInstrumentInput(updates.payment_instrument)
+        : existing.payment_instrument ?? null,
     raw_email_snippet:
       updates.raw_email_snippet !== undefined
         ? updates.raw_email_snippet

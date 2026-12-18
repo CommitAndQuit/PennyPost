@@ -22,6 +22,7 @@ test('parses HDFC UPI debit alert', () => {
     assert.equal(res.transaction.transaction_type, 'DEBIT');
     assert.equal(res.transaction.bank_name, 'HDFC Bank');
     assert.equal(res.transaction.payment_mode, 'UPI');
+    assert.equal(res.transaction.payment_instrument, '••4821');
     assert.equal(res.transaction.category, 'Food & Dining');
   }
 });

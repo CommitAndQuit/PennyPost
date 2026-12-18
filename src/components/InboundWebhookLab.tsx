@@ -156,11 +156,11 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
   const formatOutcome = (outcome: WebhookLogEntry['outcome']) => {
     switch (outcome) {
       case 'transaction_saved':
-        return { text: 'Saved Transaction', cls: 'text-emerald-700 dark:text-emerald-400' };
+        return { text: 'Saved Transaction', cls: 'text-[#23533E] dark:text-[#6EB894]' };
       case 'duplicate_ignored':
         return { text: 'Duplicate Skipped', cls: 'text-amber-700 dark:text-amber-400' };
       case 'non_transaction_ignored':
-        return { text: 'Promo Ignored', cls: 'text-slate-500 dark:text-slate-400' };
+        return { text: 'Promo Ignored', cls: 'text-[#191B1A]/55 dark:text-[#F2EFE9]/55' };
       default:
         return { text: outcome, cls: 'text-red-700 dark:text-red-400' };
     }
@@ -168,15 +168,17 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Local Email Parser Tester */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6 lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            On-Device Email Parser Lab
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            Test how PennyPost extracts amounts, merchants, and payment modes directly in your browser using zero server compute.
-          </p>
+        <section className="min-w-0 rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] xl:col-span-7 dark:border-white/10 dark:bg-[#1B1E1C]">
+          <div className="border-b border-[#191B1A]/10 pb-3 dark:border-white/10">
+            <h2 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
+              On-Device Email Parser Lab
+            </h2>
+            <p className="mt-0.5 text-sm leading-relaxed text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+              Test how PennyPost extracts amounts, merchants, and payment modes directly in your browser using zero server compute.
+            </p>
+          </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
             {SAMPLE_EMAILS.map((s) => (
@@ -184,7 +186,7 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
                 key={s.id}
                 type="button"
                 onClick={() => applySample(s)}
-                className="min-h-[36px] rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
+                className="min-h-[34px] rounded-[4px] border border-[#191B1A]/15 bg-[#FAF8F5] px-3 py-1 font-mono-tabular text-[11px] font-bold text-[#191B1A] hover:bg-[#E8F0EA] hover:border-[#23533E]/30 dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors whitespace-nowrap"
               >
                 {s.label}
               </button>
@@ -194,7 +196,7 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
           <form onSubmit={handleTest} className="mt-5 space-y-3.5">
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
                   From Address
                 </label>
                 <input
@@ -202,20 +204,20 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
                   required
-                  className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono-tabular text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                    Message-ID (Deduplication Key)
+                  <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
+                    Message-ID
                   </label>
                   <button
                     type="button"
                     onClick={() =>
                       setMessageId(`<local-${Date.now().toString(36)}@device.local>`)
                     }
-                    className="text-[11px] font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
+                    className="font-mono-tabular text-[11px] font-bold text-[#23533E] hover:underline dark:text-[#6EB894]"
                   >
                     New ID
                   </button>
@@ -225,13 +227,13 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
                   value={messageId}
                   onChange={(e) => setMessageId(e.target.value)}
                   required
-                  className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 font-mono-tabular text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 font-mono-tabular text-xs text-[#191B1A] focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
                 Subject
               </label>
               <input
@@ -239,12 +241,12 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 required
-                className="mt-1 w-full min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="mt-1.5 w-full min-h-[40px] rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] px-3 text-base text-[#191B1A] focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+              <label className="label-tag block text-[#191B1A]/65 dark:text-[#F2EFE9]/65">
                 Email Body (Plain Text)
               </label>
               <textarea
@@ -252,7 +254,7 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 required
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-3 font-mono-tabular text-xs leading-relaxed text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                className="mt-1.5 w-full rounded-[4px] border border-[#191B1A]/15 bg-[#F7F5F0] p-3 font-mono-tabular text-xs leading-relaxed text-[#191B1A] focus:border-[#23533E] focus:bg-white focus:outline-none dark:border-white/15 dark:bg-[#111312] dark:text-[#F2EFE9]"
               />
             </div>
 
@@ -260,12 +262,12 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60 transition-colors"
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-[4px] bg-[#23533E] px-4 py-2 font-mono-tabular text-xs font-bold text-white hover:bg-[#1A3E2E] disabled:opacity-60 dark:bg-[#2E6B50] transition-colors"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-3.5 w-3.5" />
                 <span>{sending ? 'Parsing...' : 'Run Local Parser'}</span>
               </button>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
                 Click twice with the same Message-ID to test deduplication.
               </span>
             </div>
@@ -273,14 +275,14 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
             {lastResult && (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#191B1A]/15 bg-[#FAF8F5] p-3 font-mono-tabular text-xs font-bold text-[#191B1A] dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9]"
               >
                 <span>{lastResult}</span>
                 {lastSavedTx && (
                   <button
                     type="button"
                     onClick={onOpenTransactions}
-                    className="rounded-md bg-emerald-700 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-800 transition-colors"
+                    className="rounded-[3px] bg-[#23533E] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1A3E2E] transition-colors"
                   >
                     View in Ledger
                   </button>
@@ -291,12 +293,12 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
         </section>
 
         {/* On-Device Storage & JSON Backup Card */}
-        <section className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+        <section className="min-w-0 flex flex-col justify-between rounded-[6px] border border-[#191B1A]/12 bg-white p-4 sm:p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] xl:col-span-5 dark:border-white/10 dark:bg-[#1B1E1C]">
           <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
               On-Device Storage &amp; Portable Backup
             </h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+            <p className="mt-1.5 text-sm leading-relaxed text-[#191B1A]/70 dark:text-[#F2EFE9]/70">
               All transactions, sync logs, and preferences are stored locally in your browser&apos;s IndexedDB—nothing is sent to or stored on a backend server. Export a JSON snapshot anytime to move your ledger between devices.
             </p>
 
@@ -304,7 +306,7 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
               <button
                 type="button"
                 onClick={handleExportBackup}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-4 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 transition-colors"
+                className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-[4px] border border-[#191B1A]/20 bg-[#FAF8F5] px-4 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#E8F0EA] dark:border-white/15 dark:bg-[#161918] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors"
               >
                 <Download className="h-4 w-4" />
                 <span>Export Ledger Backup (JSON)</span>
@@ -320,7 +322,7 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex w-full min-h-[44px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
+                className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-[4px] border border-[#191B1A]/20 bg-white px-4 font-mono-tabular text-xs font-bold text-[#191B1A] hover:bg-[#FAF8F5] dark:border-white/15 dark:bg-[#1B1E1C] dark:text-[#F2EFE9] dark:hover:bg-[#242826] transition-colors"
               >
                 <Upload className="h-4 w-4" />
                 <span>Restore Backup from JSON</span>
@@ -330,68 +332,68 @@ export const InboundWebhookLab: React.FC<InboundWebhookLabProps> = ({
             {backupMessage && (
               <div
                 role="status"
-                className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200"
+                className="mt-4 rounded-[4px] border border-[#23533E]/25 bg-[#E8F0EA] p-3 font-mono-tabular text-xs text-[#23533E] dark:border-[#529A77]/35 dark:bg-[#23533E]/25 dark:text-[#9FD6B9]"
               >
                 {backupMessage}
               </div>
             )}
           </div>
 
-          <div className="mt-5 border-t border-slate-100 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <div className="mt-5 border-t border-[#191B1A]/10 pt-4 font-mono-tabular text-[11px] text-[#191B1A]/55 dark:border-white/10 dark:text-[#F2EFE9]/55">
             Zero cloud compute · Runs offline as a Progressive Web App
           </div>
         </section>
       </div>
 
       {/* Recent Parse & Sync Audit Log */}
-      <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-slate-100 px-6 py-4 dark:border-slate-800">
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+      <section className="rounded-[6px] border border-[#191B1A]/12 bg-white shadow-[0_2px_10px_rgba(0,0,0,0.02)] dark:border-white/10 dark:bg-[#1B1E1C]">
+        <div className="border-b border-[#191B1A]/10 px-4 py-4 sm:px-6 dark:border-white/10">
+          <h3 className="font-display text-2xl font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
             Recent On-Device Parse History
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-[#191B1A]/60 dark:text-[#F2EFE9]/60">
             Log of locally parsed transactions, filtered spam, and deduplicated messages
           </p>
         </div>
 
         {logs.length === 0 ? (
-          <div className="px-6 py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+          <div className="px-4 py-10 sm:px-6 text-center font-mono-tabular text-xs text-[#191B1A]/55 dark:text-[#F2EFE9]/55">
             No parsed email logs yet. Run a sample email above or sync your Gmail inbox.
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#191B1A]/8 dark:divide-white/8">
             {logs.map((log) => {
               const badge = formatOutcome(log.outcome);
               return (
                 <div
                   key={log.id}
-                  className="flex flex-col justify-between gap-2 px-6 py-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-2 px-4 py-3.5 sm:px-6 sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className={`font-semibold ${badge.cls}`}>{badge.text}</span>
-                      <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                    <div className="flex flex-wrap items-center gap-2 font-mono-tabular text-xs">
+                      <span className={`font-bold ${badge.cls}`}>{badge.text}</span>
+                      <span aria-hidden="true" className="text-[#191B1A]/25 dark:text-white/25">
                         ·
                       </span>
-                      <span className="font-mono-tabular text-slate-600 dark:text-slate-300">
+                      <span className="break-all text-[#191B1A]/75 dark:text-[#F2EFE9]/75">
                         {log.sender}
                       </span>
                       {log.parser_source && (
                         <>
-                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                          <span aria-hidden="true" className="text-[#191B1A]/25 dark:text-white/25">
                             ·
                           </span>
-                          <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                          <span className="text-[#191B1A]/50 dark:text-[#F2EFE9]/50">
                             {log.parser_source}
                           </span>
                         </>
                       )}
                     </div>
-                    <div className="mt-0.5 truncate text-sm text-slate-900 dark:text-slate-100">
+                    <div className="mt-0.5 truncate font-display text-base font-semibold text-[#191B1A] dark:text-[#F2EFE9]">
                       {log.detail || log.subject}
                     </div>
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                  <div className="font-mono-tabular text-[11px] text-[#191B1A]/55 dark:text-[#F2EFE9]/55 shrink-0">
                     {new Date(log.created_at).toLocaleTimeString('en-IN', {
                       hour: '2-digit',
                       minute: '2-digit',

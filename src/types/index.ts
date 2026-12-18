@@ -99,6 +99,7 @@ export interface Transaction {
   category: ExpenseCategory;
   payment_mode: PaymentMode;
   bank_name: string;
+  payment_instrument?: string | null;
   transaction_date: string;
   raw_email_snippet: string | null;
   parser_source: string;
@@ -127,6 +128,19 @@ export interface WebhookLogEntry {
   created_at: string;
 }
 
+export interface PaymentInstrumentSummary {
+  instrumentKey: string;
+  label: string;
+  bankName: string;
+  paymentMode: PaymentMode;
+  accountMask: string | null;
+  amount: number;
+  creditAmount: number;
+  count: number;
+  creditCount: number;
+  percentage: number;
+}
+
 export interface DashboardSummary {
   month: string;
   totalDebit: number;
@@ -146,6 +160,7 @@ export interface DashboardSummary {
     amount: number;
     count: number;
   }>;
+  instrumentBreakdown: PaymentInstrumentSummary[];
   dailyTrend: Array<{
     date: string;
     label: string;
