@@ -29,6 +29,7 @@ import {
   signInWithGoogleForGmailSync,
   signOutFirebase,
 } from './lib/firebaseAuth';
+import { resolveGoogleDisplayName } from './lib/firebaseAuthHelpers';
 import {
   getDailySyncLookback,
   getLocalDateKey,
@@ -212,7 +213,10 @@ export default function App() {
           const { user: profile, filterQuery: fq } = await ensureGoogleUserProfile({
             uid: fbUser.uid,
             email: fbUser.email || 'user@gmail.com',
-            displayName: fbUser.displayName,
+            displayName: resolveGoogleDisplayName({
+              displayName: fbUser.displayName,
+              providerData: fbUser.providerData,
+            }),
           });
           setUser(profile);
           setFilterQuery(fq);
@@ -242,15 +246,23 @@ export default function App() {
     setAuthError(null);
     setSigningIn(true);
     try {
-      const { user: fbUser, gmailAccessToken: token } =
-        await signInWithGoogleForGmailSync();
+      const {
+        user: fbUser,
+        gmailAccessToken: token,
+        displayName: googleDisplayName,
+      } = await signInWithGoogleForGmailSync();
       setIsSandboxMode(false);
       setGmailAccessToken(token);
       const { user: profile, filterQuery: fq, hydratedFromCloudCount } =
         await ensureGoogleUserProfile({
           uid: fbUser.uid,
           email: fbUser.email || 'user@gmail.com',
-          displayName: fbUser.displayName,
+          displayName:
+            googleDisplayName ??
+            resolveGoogleDisplayName({
+              displayName: fbUser.displayName,
+              providerData: fbUser.providerData,
+            }),
         });
       setUser(profile);
       setFilterQuery(fq);
@@ -278,7 +290,10 @@ export default function App() {
     const { user: profile, filterQuery: fq } = await ensureGoogleUserProfile({
       uid: fbUser.uid,
       email: fbUser.email || 'user@gmail.com',
-      displayName: fbUser.displayName,
+      displayName: resolveGoogleDisplayName({
+        displayName: fbUser.displayName,
+        providerData: fbUser.providerData,
+      }),
     });
     setUser(profile);
     setFilterQuery(fq);
@@ -357,7 +372,10 @@ export default function App() {
         const ensured = await ensureGoogleUserProfile({
           uid: fbUser.uid,
           email: fbUser.email || 'user@gmail.com',
-          displayName: fbUser.displayName,
+          displayName: resolveGoogleDisplayName({
+            displayName: fbUser.displayName,
+            providerData: fbUser.providerData,
+          }),
         });
         activeProfile = ensured.user;
         setUser(ensured.user);
@@ -373,7 +391,12 @@ export default function App() {
         const ensured = await ensureGoogleUserProfile({
           uid: fbUser.uid,
           email: fbUser.email || 'user@gmail.com',
-          displayName: fbUser.displayName,
+          displayName:
+            authResult.displayName ??
+            resolveGoogleDisplayName({
+              displayName: fbUser.displayName,
+              providerData: fbUser.providerData,
+            }),
         });
         activeProfile = ensured.user;
         setUser(ensured.user);

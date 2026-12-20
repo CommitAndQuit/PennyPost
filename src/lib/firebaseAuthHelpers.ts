@@ -84,3 +84,52 @@ export function formatFirebaseAuthError(error: unknown, origin?: string): string
       return error instanceof Error ? error.message : 'Google sign-in failed.';
   }
 }
+
+function cleanHumanName(candidate: unknown): string | null {
+  if (typeof candidate !== 'string') return null;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed === 'On-Device Sandbox' || trimmed.includes('@')) {
+    return null;
+  }
+  return trimmed;
+}
+
+/** Resolves a user's real display name from Firebase User, providerData, or Google OAuth profile claims. */
+export function resolveGoogleDisplayName(params: {
+  displayName?: string | null;
+  providerData?: ReadonlyArray<{ displayName?: string | null }> | null;
+  additionalProfile?: Record<string, unknown> | null;
+}): string | null {
+  const direct = cleanHumanName(params.displayName);
+  if (direct) return direct;
+
+  if (Array.isArray(params.providerData)) {
+    for (const provider of params.providerData) {
+      const fromProvider = cleanHumanName(provider?.displayName);
+      if (fromProvider) return fromProvider;
+    }
+  }
+
+  const profile = params.additionalProfile;
+  if (profile && typeof profile === 'object') {
+    const fullName = cleanHumanName(profile.name);
+    if (fullName) return fullName;
+
+    const given = cleanHumanName(profile.given_name);
+    const family = cleanHumanName(profile.family_name);
+    if (given && family) return `${given} ${family}`;
+    if (given) return given;
+  }
+
+  return null;
+}
+
+/** Extracts a personalized first name for the greeting header, defaulting to "User" when unavailable. */
+export function getGreetingFirstName(displayName?: string | null): string {
+  const cleaned = cleanHumanName(displayName);
+  if (!cleaned) return 'User';
+  const firstToken = cleaned.split(/\s+/)[0];
+  if (!firstToken) return 'User';
+  return firstToken.charAt(0).toUpperCase() + firstToken.slice(1);
+}
+

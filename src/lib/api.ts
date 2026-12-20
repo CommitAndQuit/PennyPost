@@ -213,6 +213,7 @@ export async function ensureGoogleUserProfile(params: {
     }
 
     user = await updateLocalUser(params.uid, {
+      display_name: cloudUser.display_name ?? user.display_name ?? null,
       forwarding_status:
         cloudUser.forwarding_status !== 'NOT_STARTED'
           ? cloudUser.forwarding_status

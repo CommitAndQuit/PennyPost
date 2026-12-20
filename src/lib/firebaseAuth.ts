@@ -1,11 +1,13 @@
 import { initializeApp } from 'firebase/app';
 import {
+  getAdditionalUserInfo,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithPopup,
   signInWithRedirect,
+  updateProfile,
   type User,
 } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
@@ -13,11 +15,16 @@ import rawFirebaseConfig from '../../firebase-applet-config.json';
 import {
   formatFirebaseAuthError,
   resolveFirebaseConfig,
+  resolveGoogleDisplayName,
   type FirebaseEnvOverrides,
 } from './firebaseAuthHelpers';
 
-// Read-only Gmail scope for syncing transactions from a dedicated expense email account
-export const SCOPES = ['https://www.googleapis.com/auth/gmail.readonly'] as const;
+// Profile, email, and read-only Gmail scopes for syncing transactions and personalizing user greeting
+export const SCOPES = [
+  'profile',
+  'email',
+  'https://www.googleapis.com/auth/gmail.readonly',
+] as const;
 
 const envOverrides: FirebaseEnvOverrides =
   (import.meta as { env?: FirebaseEnvOverrides }).env ?? {};
@@ -105,16 +112,41 @@ export function clearCachedGmailAccessToken(): void {
   cachedGmailAccessToken = null;
 }
 
+async function fetchGoogleUserInfoName(accessToken: string): Promise<string | null> {
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as Record<string, unknown>;
+    return resolveGoogleDisplayName({ additionalProfile: data });
+  } catch {
+    return null;
+  }
+}
+
 export function initFirebaseAuth(
   onUserSignedIn: (user: User, idToken: string, gmailAccessToken: string | null) => void,
   onUserSignedOut: () => void
 ): () => void {
   const redirectReady = getRedirectResult(auth)
-    .then((result) => {
+    .then(async (result) => {
       if (result) {
         const credential = GoogleAuthProvider.credentialFromResult(result);
         if (credential?.accessToken) {
           cachedGmailAccessToken = credential.accessToken;
+        }
+        const additionalInfo = getAdditionalUserInfo(result);
+        let resolvedName = resolveGoogleDisplayName({
+          displayName: result.user.displayName,
+          providerData: result.user.providerData,
+          additionalProfile: additionalInfo?.profile ?? null,
+        });
+        if (!resolvedName && credential?.accessToken) {
+          resolvedName = await fetchGoogleUserInfoName(credential.accessToken);
+        }
+        if (resolvedName && !result.user.displayName) {
+          await updateProfile(result.user, { displayName: resolvedName }).catch(() => {});
         }
       }
     })
@@ -153,6 +185,7 @@ export async function signInWithGoogleForGmailSync(): Promise<{
   user: User;
   idToken: string;
   gmailAccessToken: string;
+  displayName: string | null;
 }> {
   isSigningIn = true;
   const provider = buildGoogleProvider();
@@ -164,12 +197,26 @@ export async function signInWithGoogleForGmailSync(): Promise<{
     }
 
     cachedGmailAccessToken = credential.accessToken;
+    const additionalInfo = getAdditionalUserInfo(result);
+    let resolvedName = resolveGoogleDisplayName({
+      displayName: result.user.displayName,
+      providerData: result.user.providerData,
+      additionalProfile: additionalInfo?.profile ?? null,
+    });
+    if (!resolvedName) {
+      resolvedName = await fetchGoogleUserInfoName(credential.accessToken);
+    }
+    if (resolvedName && !result.user.displayName) {
+      await updateProfile(result.user, { displayName: resolvedName }).catch(() => {});
+    }
+
     const idToken = await result.user.getIdToken();
 
     return {
       user: result.user,
       idToken,
       gmailAccessToken: credential.accessToken,
+      displayName: resolvedName,
     };
   } catch (err: unknown) {
     const code =

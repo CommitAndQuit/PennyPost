@@ -11,6 +11,7 @@ import {
 import { motion } from 'motion/react';
 import { formatCurrency } from '../lib/api';
 import { evaluateMonthlyBudget } from '../lib/budget';
+import { getGreetingFirstName } from '../lib/firebaseAuthHelpers';
 import {
   BRAND_COLORS,
   formatMonthYearLabel,
@@ -47,11 +48,6 @@ interface SpendTrackerHomeProps {
   onOpenTrends: (month: string) => void;
   onOpenTransaction: (tx: Transaction) => void;
   onAddTransaction: (month: string) => void;
-}
-
-function getGreetingName(user: UserProfile): string {
-  const raw = user.display_name?.trim() || user.email.split('@')[0] || 'there';
-  return raw.split(/\s+/)[0];
 }
 
 function formatInstrumentSubtitle(inst: PaymentInstrumentSummary): string {
@@ -169,7 +165,7 @@ export const SpendTrackerHome: React.FC<SpendTrackerHomeProps> = ({
     });
   }, [transactions, timeFilter]);
 
-  const greetingName = getGreetingName(user);
+  const greetingName = getGreetingFirstName(user?.display_name);
 
   return (
     <div className="bg-txn-gradient flex min-h-screen flex-col text-[#1A1A2E] dark:text-[#F5F5EE]">

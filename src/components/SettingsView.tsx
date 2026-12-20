@@ -217,7 +217,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="text-[12px] font-semibold uppercase tracking-wider text-[#888888] dark:text-[#A8A8A0]">
                   Signed-in account
                 </div>
-                <div className="mt-1 truncate text-[14px] font-semibold">
+                <div className="mt-1 truncate text-[15px] font-bold">
+                  {user.display_name && user.display_name !== 'On-Device Sandbox'
+                    ? user.display_name
+                    : 'User'}
+                </div>
+                <div className="truncate text-[13px] text-[#888888] dark:text-[#A8A8A0]">
                   {user.email}
                 </div>
                 <button

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatFirebaseAuthError,
+  getGreetingFirstName,
   resolveFirebaseConfig,
+  resolveGoogleDisplayName,
   type FirebaseAppletConfig,
 } from './firebaseAuthHelpers';
 
@@ -55,4 +57,51 @@ test('formatFirebaseAuthError gives actionable localhost guidance for common aut
 
   const cancelledMsg = formatFirebaseAuthError({ code: 'auth/popup-closed-by-user' });
   assert.match(cancelledMsg, /Test users/);
+});
+
+test('getGreetingFirstName defaults to User when name is absent, email-like, or sandbox', () => {
+  assert.equal(getGreetingFirstName(null), 'User');
+  assert.equal(getGreetingFirstName(undefined), 'User');
+  assert.equal(getGreetingFirstName('   '), 'User');
+  assert.equal(getGreetingFirstName('On-Device Sandbox'), 'User');
+  assert.equal(getGreetingFirstName('someone@gmail.com'), 'User');
+});
+
+test('getGreetingFirstName extracts and formats first name from signed-in Google profile', () => {
+  assert.equal(getGreetingFirstName('Bhaskar Kishor'), 'Bhaskar');
+  assert.equal(getGreetingFirstName('alice smith'), 'Alice');
+  assert.equal(getGreetingFirstName('  Priya '), 'Priya');
+});
+
+test('resolveGoogleDisplayName falls back from Firebase displayName to providerData and OAuth profile', () => {
+  assert.equal(
+    resolveGoogleDisplayName({
+      displayName: '  Ananya Rao ',
+      providerData: [{ displayName: 'Fallback' }],
+    }),
+    'Ananya Rao'
+  );
+  assert.equal(
+    resolveGoogleDisplayName({
+      displayName: null,
+      providerData: [{ displayName: 'Rohan Mehta' }],
+    }),
+    'Rohan Mehta'
+  );
+  assert.equal(
+    resolveGoogleDisplayName({
+      displayName: 'user@gmail.com',
+      providerData: [{ displayName: null }],
+      additionalProfile: { given_name: 'Neha', family_name: 'Verma' },
+    }),
+    'Neha Verma'
+  );
+  assert.equal(
+    resolveGoogleDisplayName({
+      displayName: null,
+      providerData: [],
+      additionalProfile: null,
+    }),
+    null
+  );
 });
