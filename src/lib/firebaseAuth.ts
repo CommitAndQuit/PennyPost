@@ -104,6 +104,29 @@ if (typeof window !== 'undefined') {
 let cachedGmailAccessToken: string | null = null;
 let isSigningIn = false;
 
+const PENDING_SYNC_AFTER_REDIRECT_KEY = 'pennypost_pending_sync_after_redirect';
+
+export function markPendingSyncAfterRedirect(): void {
+  try {
+    sessionStorage.setItem(PENDING_SYNC_AFTER_REDIRECT_KEY, '1');
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function consumePendingSyncAfterRedirect(): boolean {
+  try {
+    const val = sessionStorage.getItem(PENDING_SYNC_AFTER_REDIRECT_KEY);
+    if (val === '1') {
+      sessionStorage.removeItem(PENDING_SYNC_AFTER_REDIRECT_KEY);
+      return true;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return false;
+}
+
 export function getCachedGmailAccessToken(): string | null {
   return cachedGmailAccessToken;
 }
@@ -171,24 +194,39 @@ export function initFirebaseAuth(
   });
 }
 
-function buildGoogleProvider(): GoogleAuthProvider {
+function buildGoogleProvider(options?: {
+  selectAccount?: boolean;
+  loginHint?: string | null;
+}): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   for (const scope of SCOPES) {
     provider.addScope(scope);
   }
-  // Always show account chooser so users can pick their dedicated expense Gmail account
-  provider.setCustomParameters({ prompt: 'select_account' });
+  const params: Record<string, string> = {};
+  if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  }
+  if (options?.selectAccount !== false) {
+    params.prompt = 'select_account';
+  }
+  if (Object.keys(params).length > 0) {
+    provider.setCustomParameters(params);
+  }
   return provider;
 }
 
-export async function signInWithGoogleForGmailSync(): Promise<{
+export async function signInWithGoogleForGmailSync(options?: {
+  selectAccount?: boolean;
+  loginHint?: string | null;
+  syncAfterRedirect?: boolean;
+}): Promise<{
   user: User;
   idToken: string;
   gmailAccessToken: string;
   displayName: string | null;
 }> {
   isSigningIn = true;
-  const provider = buildGoogleProvider();
+  const provider = buildGoogleProvider(options);
   try {
     const result = await signInWithPopup(auth, provider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
@@ -224,6 +262,9 @@ export async function signInWithGoogleForGmailSync(): Promise<{
         ? err.code
         : null;
     if (code === 'auth/popup-blocked') {
+      if (options?.syncAfterRedirect) {
+        markPendingSyncAfterRedirect();
+      }
       await signInWithRedirect(auth, provider);
       return new Promise(() => {});
     }

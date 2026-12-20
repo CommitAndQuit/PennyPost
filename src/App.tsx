@@ -24,7 +24,10 @@ import {
 } from './lib/api';
 import { evaluateMonthlyBudget } from './lib/budget';
 import {
+  auth,
   clearCachedGmailAccessToken,
+  consumePendingSyncAfterRedirect,
+  getCachedGmailAccessToken,
   initFirebaseAuth,
   signInWithGoogleForGmailSync,
   signOutFirebase,
@@ -129,6 +132,7 @@ export default function App() {
   const autoSyncAttemptedDateRef = useRef<string | null>(null);
   const pullRefreshingRef = useRef(false);
   const pullStartYRef = useRef<number | null>(null);
+  const pullDistanceRef = useRef(0);
 
   const recentMonthKeys = useMemo(() => getRecentMonthKeys(24), []);
 
@@ -282,7 +286,6 @@ export default function App() {
     _idToken: string,
     newGmailAccessToken: string
   ) => {
-    const { auth } = await import('./lib/firebaseAuth');
     const fbUser = auth.currentUser;
     if (!fbUser) return;
     setIsSandboxMode(false);
@@ -349,76 +352,35 @@ export default function App() {
     [homeMonth, loadWorkspaceData, notifyIfBudgetCrossed]
   );
 
-  const handlePullRefresh = useCallback(async () => {
-    if (pullRefreshingRef.current || quickSyncing) return;
-    pullRefreshingRef.current = true;
-    setQuickSyncing(true);
-
-    try {
-      if (isSandboxMode) {
-        await loadWorkspaceData();
-        showToast('Ledger refreshed.');
-        return;
-      }
-
-      const { auth } = await import('./lib/firebaseAuth');
-      let fbUser = auth.currentUser;
-      let tokenToUse = gmailAccessToken;
-      let activeProfile = user;
-
-      if (fbUser) {
-        await fbUser.reload().catch(() => {});
-        fbUser = auth.currentUser ?? fbUser;
-        const ensured = await ensureGoogleUserProfile({
-          uid: fbUser.uid,
-          email: fbUser.email || 'user@gmail.com',
-          displayName: resolveGoogleDisplayName({
-            displayName: fbUser.displayName,
-            providerData: fbUser.providerData,
-          }),
-        });
-        activeProfile = ensured.user;
-        setUser(ensured.user);
-        setFilterQuery(ensured.filterQuery);
-      }
-
-      if (!tokenToUse) {
-        const authResult = await signInWithGoogleForGmailSync();
-        fbUser = authResult.user;
-        tokenToUse = authResult.gmailAccessToken;
-        setIsSandboxMode(false);
-        setGmailAccessToken(tokenToUse);
-        const ensured = await ensureGoogleUserProfile({
-          uid: fbUser.uid,
-          email: fbUser.email || 'user@gmail.com',
-          displayName:
-            authResult.displayName ??
-            resolveGoogleDisplayName({
-              displayName: fbUser.displayName,
-              providerData: fbUser.providerData,
-            }),
-        });
-        activeProfile = ensured.user;
-        setUser(ensured.user);
-        setFilterQuery(ensured.filterQuery);
-      }
-
+  const runHomeGmailSync = useCallback(
+    async (tokenToUse: string) => {
+      let activeToken = tokenToUse;
       let res;
       try {
-        res = await syncGmailInbox(tokenToUse, {
-          lookback: getDailySyncLookback(activeProfile?.last_synced_at),
+        res = await syncGmailInbox(activeToken, {
+          lookback: '30d',
           mode: 'financial_keywords',
           maxMessages: 100,
         });
       } catch (syncErr: unknown) {
         const msg = syncErr instanceof Error ? syncErr.message.toLowerCase() : '';
-        if (msg.includes('expired') || msg.includes('reconnect') || msg.includes('401')) {
+        if (
+          msg.includes('expired') ||
+          msg.includes('reconnect') ||
+          msg.includes('401') ||
+          msg.includes('403')
+        ) {
           clearCachedGmailAccessToken();
-          const refreshed = await signInWithGoogleForGmailSync();
-          tokenToUse = refreshed.gmailAccessToken;
-          setGmailAccessToken(tokenToUse);
-          res = await syncGmailInbox(tokenToUse, {
-            lookback: getDailySyncLookback(activeProfile?.last_synced_at),
+          setGmailAccessToken(null);
+          const refreshed = await signInWithGoogleForGmailSync({
+            selectAccount: false,
+            loginHint: auth.currentUser?.email ?? user?.email ?? null,
+            syncAfterRedirect: true,
+          });
+          activeToken = refreshed.gmailAccessToken;
+          setGmailAccessToken(activeToken);
+          res = await syncGmailInbox(activeToken, {
+            lookback: '30d',
             mode: 'financial_keywords',
             maxMessages: 100,
           });
@@ -432,11 +394,63 @@ export default function App() {
       await revealImportedMonthsIfNeeded(res.newTransactions);
       showToast(
         res.addedCount > 0
-          ? `Account verified · Synced ${res.addedCount} new transaction${res.addedCount === 1 ? '' : 's'}.`
+          ? `Synced ${res.addedCount} new transaction${res.addedCount === 1 ? '' : 's'}.`
           : (res.updatedCount ?? 0) > 0 || (res.deletedCount ?? 0) > 0
-            ? `Account verified · Cleaned ledger (${res.updatedCount ?? 0} upgraded, ${res.deletedCount ?? 0} skipped).`
-            : 'Account verified & inbox synced — no new transactions.'
+            ? `Inbox synced · Cleaned ledger (${res.updatedCount ?? 0} upgraded, ${res.deletedCount ?? 0} skipped).`
+            : 'Inbox synced — no new transactions.'
       );
+    },
+    [user?.email, revealImportedMonthsIfNeeded, showToast]
+  );
+
+  const handlePullRefresh = useCallback(async () => {
+    if (pullRefreshingRef.current || quickSyncing) return;
+    pullRefreshingRef.current = true;
+    setQuickSyncing(true);
+
+    try {
+      if (isSandboxMode) {
+        await loadWorkspaceData();
+        showToast('Ledger refreshed.');
+        return;
+      }
+
+      // Check both React state and in-memory auth cache before triggering OAuth
+      let tokenToUse = gmailAccessToken || getCachedGmailAccessToken();
+
+      // IMPORTANT: Acquire OAuth token synchronously inside the user gesture BEFORE any await
+      // so browsers don't block the popup or force a full-page redirect.
+      if (!tokenToUse) {
+        const authResult = await signInWithGoogleForGmailSync({
+          selectAccount: false,
+          loginHint: auth.currentUser?.email ?? user?.email ?? null,
+          syncAfterRedirect: true,
+        });
+        tokenToUse = authResult.gmailAccessToken;
+        setIsSandboxMode(false);
+        setGmailAccessToken(tokenToUse);
+        const fbUser = authResult.user;
+        const ensured = await ensureGoogleUserProfile({
+          uid: fbUser.uid,
+          email: fbUser.email || 'user@gmail.com',
+          displayName:
+            authResult.displayName ??
+            resolveGoogleDisplayName({
+              displayName: fbUser.displayName,
+              providerData: fbUser.providerData,
+            }),
+        });
+        setUser(ensured.user);
+        setFilterQuery(ensured.filterQuery);
+      } else {
+        if (!gmailAccessToken) {
+          setGmailAccessToken(tokenToUse);
+        }
+        // Check account validity without delaying or losing user gesture
+        void auth.currentUser?.reload().catch(() => {});
+      }
+
+      await runHomeGmailSync(tokenToUse);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Refresh failed. Open Settings to check Gmail.';
       showToast(msg, 'warning');
@@ -449,14 +463,39 @@ export default function App() {
     quickSyncing,
     isSandboxMode,
     gmailAccessToken,
-    user,
+    user?.email,
     loadWorkspaceData,
-    revealImportedMonthsIfNeeded,
+    runHomeGmailSync,
     showToast,
   ]);
 
+  // If mobile browser forced signInWithRedirect during pull-to-refresh or Sync Now,
+  // automatically complete the Gmail sync once the app returns with a fresh token.
+  useEffect(() => {
+    const activeToken = gmailAccessToken || getCachedGmailAccessToken();
+    if (!user || isSandboxMode || !activeToken || quickSyncing) return;
+    if (!consumePendingSyncAfterRedirect()) return;
+
+    pullRefreshingRef.current = true;
+    setQuickSyncing(true);
+    void runHomeGmailSync(activeToken)
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Sync failed after Google sign-in.';
+        showToast(msg, 'warning');
+      })
+      .finally(() => {
+        pullRefreshingRef.current = false;
+        setQuickSyncing(false);
+      });
+  }, [user, isSandboxMode, gmailAccessToken, quickSyncing, runHomeGmailSync, showToast]);
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     if (currentScreen.type !== 'home' || modalOpen || quickSyncing || e.touches.length !== 1) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('.overflow-x-auto')) {
+      pullStartYRef.current = null;
+      return;
+    }
     const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
     if (scrollTop <= 2) {
       pullStartYRef.current = e.touches[0].clientY;
@@ -478,20 +517,25 @@ export default function App() {
     const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
     if (scrollTop > 2) {
       pullStartYRef.current = null;
+      pullDistanceRef.current = 0;
       setPullDistance(0);
       return;
     }
     const delta = e.touches[0].clientY - pullStartYRef.current;
     if (delta > 10) {
-      setPullDistance(Math.min(84, Math.round((delta - 10) * 0.45)));
+      const next = Math.min(84, Math.round((delta - 10) * 0.5));
+      pullDistanceRef.current = next;
+      setPullDistance(next);
     } else {
+      pullDistanceRef.current = 0;
       setPullDistance(0);
     }
   };
 
   const handleTouchEnd = () => {
-    const shouldRefresh = pullDistance >= 52;
+    const shouldRefresh = pullDistanceRef.current >= 44;
     pullStartYRef.current = null;
+    pullDistanceRef.current = 0;
     setPullDistance(0);
     if (shouldRefresh) {
       void handlePullRefresh();
@@ -751,10 +795,10 @@ export default function App() {
           />
           <span>
             {quickSyncing
-              ? 'Checking account & syncing mails...'
-              : pullDistance >= 52
-                ? 'Release to check account & sync'
-                : 'Pull down to sync mails'}
+              ? 'Syncing Gmail inbox...'
+              : pullDistance >= 44
+                ? 'Release to sync Gmail'
+                : 'Pull down to sync Gmail'}
           </span>
         </div>
       )}

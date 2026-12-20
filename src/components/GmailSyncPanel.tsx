@@ -16,6 +16,7 @@ import {
 } from '../lib/api';
 import {
   clearCachedGmailAccessToken,
+  getCachedGmailAccessToken,
   signInWithGoogleForGmailSync,
 } from '../lib/firebaseAuth';
 import type { GmailSyncResult, Transaction, UserProfile, WebhookLogEntry } from '../types';
@@ -67,7 +68,9 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
     setErrorMsg(null);
     setBusy('oauth');
     try {
-      const { idToken, gmailAccessToken: token } = await signInWithGoogleForGmailSync();
+      const { idToken, gmailAccessToken: token } = await signInWithGoogleForGmailSync({
+        selectAccount: true,
+      });
       await onGoogleAuthenticated(idToken, token);
     } catch (err: unknown) {
       setErrorMsg(
@@ -80,12 +83,16 @@ export const GmailSyncPanel: React.FC<GmailSyncPanelProps> = ({
 
   const handleSyncNow = async () => {
     setErrorMsg(null);
-    let activeToken = gmailAccessToken;
+    let activeToken = gmailAccessToken || getCachedGmailAccessToken();
 
     if (!activeToken) {
       setBusy('oauth');
       try {
-        const { idToken, gmailAccessToken: token } = await signInWithGoogleForGmailSync();
+        const { idToken, gmailAccessToken: token } = await signInWithGoogleForGmailSync({
+          selectAccount: false,
+          loginHint: user.email,
+          syncAfterRedirect: true,
+        });
         await onGoogleAuthenticated(idToken, token);
         activeToken = token;
       } catch (err: unknown) {
